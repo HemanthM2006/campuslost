@@ -17,10 +17,11 @@ const DESK_NOTES = [
 
 export function AdminLogin() {
   useDocumentTitle('Security desk / Admin sign in');
-  const { user, loginAdmin } = useAuth();
+  const { user, loginAdmin, sessionExpiredMessage } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = location.state?.from || '/admin';
+  const sessionMessage = location.state?.sessionMessage || sessionExpiredMessage || '';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -115,6 +116,11 @@ export function AdminLogin() {
           <section aria-label="Administrator sign in form" className={styles.formCard}>
             <h2 className={styles.formHeading}>Administrator sign in</h2>
             <form onSubmit={handleSubmit} noValidate className={styles.form}>
+              {sessionMessage && !serverError && (
+                <div role="status" className={styles.bannerError}>
+                  {sessionMessage}
+                </div>
+              )}
               {serverError && (
                 <div role="alert" className={styles.bannerError}>
                   {serverError}

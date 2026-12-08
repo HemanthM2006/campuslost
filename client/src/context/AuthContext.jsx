@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import * as authApi from '../api/auth.js';
 import { getNotifications } from '../api/notifications.js';
@@ -13,6 +13,11 @@ export function AuthProvider({ children }) {
 
   const navigate = useNavigate();
   const location = useLocation();
+  const userRef = useRef(user);
+
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
 
   const refreshUnread = useCallback(async (currentUser) => {
     if (!currentUser) {
@@ -82,13 +87,16 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     function handleSessionExpired() {
+      if (!userRef.current) return;
       const msg = 'Your session expired. Please log in again.';
+      userRef.current = null;
       setUser(null);
       setUnreadCount(0);
       setSessionExpiredMessage(msg);
-      if (location.pathname !== '/login') {
+      const loginPath = location.pathname.startsWith('/admin') ? '/admin/login' : '/login';
+      if (location.pathname !== loginPath) {
         const from = `${location.pathname}${location.search}${location.hash}`;
-        navigate('/login', {
+        navigate(loginPath, {
           replace: true,
           state: { from, sessionMessage: msg },
         });

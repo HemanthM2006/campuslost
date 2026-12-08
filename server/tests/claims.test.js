@@ -400,7 +400,7 @@ test('9. GET /api/health returns 200 with ok and db', async () => {
   assert.deepEqual(res.data, { ok: true, db: true });
 });
 
-test('10. DELETE /api/auth/me requires current password (400 missing, 401 wrong, 200 valid)', async () => {
+test('10. DELETE /api/auth/me requires current password (400 missing, 400 wrong keeps session, 200 valid)', async () => {
   const student = await registerAndLogin('DeletePass', 'deletepass');
 
   const missing = await student.client.request('/auth/me', {
@@ -408,12 +408,18 @@ test('10. DELETE /api/auth/me requires current password (400 missing, 401 wrong,
     body: {},
   });
   assert.equal(missing.status, 400);
+  assert.equal(missing.data.error?.fields?.password, 'Current password is required');
 
   const wrong = await student.client.request('/auth/me', {
     method: 'DELETE',
     body: { password: 'WrongPassword!' },
   });
-  assert.equal(wrong.status, 401);
+  assert.equal(wrong.status, 400);
+  assert.equal(wrong.data.error?.fields?.password, 'Current password is incorrect');
+
+  const stillLoggedIn = await student.client.request('/auth/me');
+  assert.equal(stillLoggedIn.status, 200);
+  assert.equal(stillLoggedIn.data.user?._id, student.user._id);
 
   const valid = await student.client.request('/auth/me', {
     method: 'DELETE',

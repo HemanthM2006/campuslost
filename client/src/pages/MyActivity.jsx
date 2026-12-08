@@ -97,7 +97,9 @@ export function MyActivity() {
       await refresh();
       navigate('/', { replace: true });
     } catch (err) {
-      setDeleteDialogError(err.message || 'Could not delete your account.');
+      setDeleteDialogError(
+        err?.fields?.password || err.message || 'Could not delete your account.'
+      );
     } finally {
       setDeletingAccount(false);
     }

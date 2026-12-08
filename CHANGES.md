@@ -148,3 +148,13 @@ All changes below are grouped by phase against commits on `master` in `campuslos
 ### Part 5 — Docs
 - `README.md` & `server/.env.example`:
   - Documented every production environment variable (`APP_URL`, `TRUST_PROXY`, `ALLOW_LOCAL_DB`, `UPLOADS_DIR`, `ALLOWED_EMAIL_DOMAIN`, `JWT_SECRET`, `ADMIN_*`, `SMTP_*`) and added the `## Deployment` guide covering single-service build/start commands, same-domain deployment, persistent disk for `UPLOADS_DIR`, `/api/health`, seed protection, and single-instance operation.
+
+### Fix delete-account 401 and session-expiry edge cases
+- `server/src/controllers/authController.js`:
+  - Changed `deleteMe` wrong-password response from `401` to `400` (`"Current password is incorrect"` with `fields.password`) so client 401 session-expiry handling does not log out the user on a typo.
+- `client/src/pages/MyActivity.jsx`:
+  - Displayed `err?.fields?.password` inline under the current password input inside the delete-account confirmation dialog.
+- `client/src/context/AuthContext.jsx` & `client/src/pages/AdminLogin.jsx`:
+  - Tracked active `user` in `userRef` so `handleSessionExpired` ignores `401` events when no user is logged in, and routed `/admin*` session expirations to `/admin/login` with `state.from` and the session-expiry message rendered above the admin login form.
+- `server/tests/claims.test.js`:
+  - Updated test 10 to assert wrong current password returns `400` with `fields.password` and leaves the active session working (`GET /api/auth/me` returns the signed-in user).

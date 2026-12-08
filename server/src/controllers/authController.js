@@ -240,7 +240,7 @@ export const deleteMe = asyncHandler(async (req, res, next) => {
   const currentUser = await User.findById(userId);
   if (!currentUser || !(await bcrypt.compare(currentPassword, currentUser.passwordHash))) {
     return next(
-      new AppError('Current password is incorrect', 401, {
+      new AppError('Current password is incorrect', 400, {
         password: 'Current password is incorrect',
       })
     );
