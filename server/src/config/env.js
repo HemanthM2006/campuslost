@@ -17,6 +17,11 @@ const MATCH_THRESHOLD = Number(process.env.MATCH_THRESHOLD || 50);
 const RETENTION_DAYS = Number(process.env.RETENTION_DAYS || 60);
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const SMTP_HOST = (process.env.SMTP_HOST || '').trim();
+const SMTP_PORT = Number(process.env.SMTP_PORT || 587);
+const SMTP_USER = (process.env.SMTP_USER || '').trim();
+const SMTP_PASS = process.env.SMTP_PASS || '';
+const MAIL_FROM = (process.env.MAIL_FROM || '').trim();
 
 if (!MONGO_URI) {
   throw new Error('MONGO_URI is required');
@@ -45,6 +50,11 @@ export const env = {
   RETENTION_DAYS,
   ADMIN_EMAIL,
   ADMIN_PASSWORD,
+  SMTP_HOST,
+  SMTP_PORT,
+  SMTP_USER,
+  SMTP_PASS,
+  MAIL_FROM,
   IS_PROD: NODE_ENV === 'production',
   SERVER_ROOT: serverRoot,
 };

@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
@@ -7,6 +8,7 @@ import { Match } from '../models/Match.js';
 import { Notification } from '../models/Notification.js';
 import { User } from '../models/User.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { sendPasswordResetEmail } from '../services/mail.js';
 import { notifyMany } from '../services/notify.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sanitizeUser } from '../utils/serialize.js';
@@ -136,6 +138,72 @@ export const logout = asyncHandler(async (req, res) => {
     secure: env.IS_PROD,
   });
   return res.json({ ok: true });
+});
+
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const normalizedEmail = String(req.body.email || '').trim().toLowerCase();
+  const genericMessage = 'If an account matches that email, a password reset link has been sent.';
+
+  if (!normalizedEmail) {
+    return res.json({ ok: true, message: genericMessage });
+  }
+
+  const user = await User.findOne({ email: normalizedEmail });
+  const isProtectedAdmin = Boolean(
+    !user ||
+      user.role === 'admin' ||
+      (env.ADMIN_EMAIL && user.email.toLowerCase() === env.ADMIN_EMAIL) ||
+      user.isBanned
+  );
+
+  if (isProtectedAdmin) {
+    return res.json({ ok: true, message: genericMessage });
+  }
+
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+
+  user.resetTokenHash = tokenHash;
+  user.resetTokenExpires = new Date(Date.now() + 30 * 60 * 1000);
+  await user.save();
+
+  const resetUrl = `${env.CLIENT_URL}/reset-password?token=${rawToken}`;
+  await sendPasswordResetEmail(user.email, resetUrl);
+
+  return res.json({ ok: true, message: genericMessage });
+});
+
+export const resetPassword = asyncHandler(async (req, res, next) => {
+  const token = String(req.body.token || '').trim();
+  const password = String(req.body.password || '');
+
+  if (!token) {
+    return next(new AppError('Reset token is required', 400));
+  }
+
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const user = await User.findOne({
+    resetTokenHash: tokenHash,
+    resetTokenExpires: { $gt: new Date() },
+  }).select('+resetTokenHash');
+
+  if (
+    !user ||
+    user.role === 'admin' ||
+    (env.ADMIN_EMAIL && user.email.toLowerCase() === env.ADMIN_EMAIL)
+  ) {
+    return next(new AppError('Reset link is invalid or has expired', 400));
+  }
+
+  user.passwordHash = await bcrypt.hash(password, 10);
+  user.resetTokenHash = undefined;
+  user.resetTokenExpires = undefined;
+  await user.save();
+
+  return res.json({
+    ok: true,
+    message: 'Password updated. You can now log in with your new password.',
+  });
 });
 
 export const me = asyncHandler(async (req, res) => {

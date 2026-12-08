@@ -46,6 +46,11 @@ Frontend runs at `http://localhost:5173` (proxying `/api` and `/uploads` to `htt
 | `NODE_ENV` | `development` | Set to `production` so Express serves `client/dist` and sets secure cookies |
 | `ADMIN_EMAIL` | `admin@campus.edu` | Email for the single fixed Security desk admin account created/synced at server start |
 | `ADMIN_PASSWORD` | _required for admin_ | Password hashed with bcrypt on server start for the Security desk admin account |
+| `SMTP_HOST` | `""` | Optional SMTP host for sending password reset emails via `nodemailer` |
+| `SMTP_PORT` | `587` | Optional SMTP port (uses TLS when `465`) |
+| `SMTP_USER` | `""` | Optional SMTP username |
+| `SMTP_PASS` | `""` | Optional SMTP password |
+| `MAIL_FROM` | `""` | Sender email address for password reset messages |
 
 ### Scripts
 

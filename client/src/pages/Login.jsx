@@ -82,6 +82,12 @@ export function Login() {
           error={errors.password}
         />
 
+        <div className={styles.forgotRow}>
+          <Link to="/forgot-password" className={styles.forgotLink}>
+            Forgot password?
+          </Link>
+        </div>
+
         <Button type="submit" variant="primary" disabled={submitting} className={styles.submitBtn}>
           {submitting ? 'Logging in...' : 'Log in'}
         </Button>

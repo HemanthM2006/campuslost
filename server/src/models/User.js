@@ -45,6 +45,13 @@ const userSchema = new mongoose.Schema(
       type: Date,
       required: true,
     },
+    resetTokenHash: {
+      type: String,
+      select: false,
+    },
+    resetTokenExpires: {
+      type: Date,
+    },
   },
   { timestamps: true }
 );

@@ -131,6 +131,32 @@
   font-weight: 600;
 }
 
+.bannerSuccess {
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--found-tint);
+  border: 1px solid var(--found);
+  border-radius: var(--radius-md);
+  color: var(--found);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.forgotRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -6px;
+}
+
+.forgotLink {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.forgotLink:hover {
+  color: var(--accent);
+}
+
 .submitBtn {
   width: 100%;
   margin-top: var(--space-1);

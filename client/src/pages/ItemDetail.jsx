@@ -219,6 +219,12 @@ export function ItemDetail() {
                   </Button>
                 )}
 
+                {isOwner && ['open', 'matched'].includes(item.status) && (
+                  <Button variant="secondary" to={`/items/${item._id}/edit`}>
+                    Edit report
+                  </Button>
+                )}
+
                 {(isOwner || user?.role === 'admin') &&
                   ['open', 'matched', 'claim-pending'].includes(item.status) && (
                     <Button variant="secondary" disabled={closing} onClick={handleCloseReport}>

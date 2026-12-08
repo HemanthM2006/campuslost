@@ -23,3 +23,11 @@ export function getMe() {
 export function deleteMe() {
   return apiRequest('/auth/me', { method: 'DELETE' });
 }
+
+export function forgotPassword(email) {
+  return apiRequest('/auth/forgot-password', { method: 'POST', body: { email } });
+}
+
+export function resetPassword(payload) {
+  return apiRequest('/auth/reset-password', { method: 'POST', body: payload });
+}

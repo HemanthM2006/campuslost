@@ -8,6 +8,8 @@ import { TableSkeleton } from './components/skeletons/TableSkeleton.jsx';
 import { Browse } from './pages/Browse.jsx';
 import { ClaimDetail } from './pages/ClaimDetail.jsx';
 import { ClaimNew } from './pages/ClaimNew.jsx';
+import { EditItem } from './pages/EditItem.jsx';
+import { ForgotPassword } from './pages/ForgotPassword.jsx';
 import { Home } from './pages/Home.jsx';
 import { ItemDetail } from './pages/ItemDetail.jsx';
 import { Login } from './pages/Login.jsx';
@@ -16,6 +18,7 @@ import { NotFound } from './pages/NotFound.jsx';
 import { Privacy } from './pages/Privacy.jsx';
 import { Register } from './pages/Register.jsx';
 import { ReportItem } from './pages/ReportItem.jsx';
+import { ResetPassword } from './pages/ResetPassword.jsx';
 import { Terms } from './pages/Terms.jsx';
 
 const Admin = lazy(() =>
@@ -77,6 +80,14 @@ export default function App() {
         <Route path="/browse" element={<Browse />} />
         <Route path="/items/:id" element={<ItemDetail />} />
         <Route
+          path="/items/:id/edit"
+          element={
+            <ProtectedRoute>
+              <EditItem />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/items/:id/claim"
           element={
             <ProtectedRoute>
@@ -118,6 +129,8 @@ export default function App() {
         />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="*" element={<NotFound />} />

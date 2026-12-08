@@ -19,13 +19,20 @@ import { TextArea } from '../ui/TextArea.jsx';
 import { TextField } from '../ui/TextField.jsx';
 import { CategoryIcon, getCategoryTint } from './categoryVisuals.jsx';
 import { ImagePicker } from './ImagePicker.jsx';
+import { PhotoFrame } from './PhotoFrame.jsx';
 import { SearchableLocationSelect } from './SearchableLocationSelect.jsx';
 import styles from './ItemForm.module.css';
 
-const STEPS = [
+const STEPS_CREATE = [
   { id: 1, title: 'What' },
   { id: 2, title: 'Where & when' },
   { id: 3, title: 'Photo & submit' },
+];
+
+const STEPS_EDIT = [
+  { id: 1, title: 'What' },
+  { id: 2, title: 'Where & when' },
+  { id: 3, title: 'Review & save' },
 ];
 
 const STEP1_FIELDS = new Set(['category', 'title', 'description', 'color', 'brand']);
@@ -37,7 +44,15 @@ function getYesterdayInput() {
   return toDateInputValue(d);
 }
 
-export function ItemForm({ type, initialValues = {}, onSubmit, submitting = false, serverError }) {
+export function ItemForm({
+  type,
+  mode = 'create',
+  existingImages = [],
+  initialValues = {},
+  onSubmit,
+  submitting = false,
+  serverError,
+}) {
   const {
     categories,
     zones,
@@ -49,6 +64,8 @@ export function ItemForm({ type, initialValues = {}, onSubmit, submitting = fals
     isSensitiveCategory,
   } = useMeta();
 
+  const isEdit = mode === 'edit';
+  const STEPS = isEdit ? STEPS_EDIT : STEPS_CREATE;
   const isFound = type === 'found';
   const todayValue = todayInputMax();
   const yesterdayValue = getYesterdayInput();
@@ -197,6 +214,37 @@ export function ItemForm({ type, initialValues = {}, onSubmit, submitting = fals
       return;
     }
 
+    if (isEdit) {
+      const payload = {
+        title: values.title.trim(),
+        category: values.category,
+        description: values.description.trim(),
+        color: values.color.trim(),
+        brand: values.brand.trim(),
+        zone: values.zone,
+        floor: indoor ? values.floor : '',
+        locationDetail: values.locationDetail.trim(),
+        date: values.date,
+      };
+      if (isFound) {
+        payload.hiddenDetail = values.hiddenDetail.trim();
+        payload.heldAt = effectiveHeldAt;
+      }
+
+      try {
+        await onSubmit(payload);
+      } catch (err) {
+        if (err?.fields) {
+          setErrors(err.fields);
+          const firstField = Object.keys(err.fields)[0];
+          if (STEP1_FIELDS.has(firstField)) setStep(1);
+          else if (STEP2_FIELDS.has(firstField)) setStep(2);
+          else setStep(3);
+        }
+      }
+      return;
+    }
+
     const formData = new FormData();
     formData.append('type', type);
     formData.append('title', values.title.trim());
@@ -313,6 +361,13 @@ export function ItemForm({ type, initialValues = {}, onSubmit, submitting = fals
 
       {step === 1 && (
         <div className={styles.stepBody}>
+          {isEdit && (
+            <div className={styles.readOnlyNote}>
+              Report type: <strong>{isFound ? 'Found item' : 'Lost item'}</strong> (cannot be
+              changed)
+            </div>
+          )}
+
           <fieldset className={styles.categoryFieldset}>
             <legend className={styles.fieldLegend}>Category</legend>
             <div role="radiogroup" aria-label="Item category" className={styles.categoryGrid}>
@@ -371,9 +426,14 @@ export function ItemForm({ type, initialValues = {}, onSubmit, submitting = fals
             maxLength={1000}
             rows={3}
             counter={`${values.description.length}/1000`}
+            helper={
+              isFound
+                ? 'Describe it in general terms. Leave out serial numbers, contents, stickers or marks. Put those in the private detail field so you can check the real owner.'
+                : undefined
+            }
             placeholder={
               isFound
-                ? 'Where and how you found it (keep one secret detail private for verification).'
+                ? 'Where and how you found it (keep identifying details for the private field).'
                 : 'Distinguishing marks, stickers, case, or where you last had it.'
             }
             value={values.description}
@@ -583,7 +643,7 @@ export function ItemForm({ type, initialValues = {}, onSubmit, submitting = fals
                 rows={2}
                 counter={`${values.hiddenDetail.length}/300`}
                 placeholder="e.g. Scratch on the cap, initials inside, or last 3 digits of USN"
-                helper="Stays hidden from public view and helps verify the rightful owner."
+                helper="Only you and the Security desk see this field. It stays hidden from public view and is used to verify genuine claims."
                 value={values.hiddenDetail}
                 onChange={(e) => setField('hiddenDetail', e.target.value)}
                 error={errors.hiddenDetail}
@@ -595,7 +655,31 @@ export function ItemForm({ type, initialValues = {}, onSubmit, submitting = fals
 
       {step === 3 && (
         <div className={styles.stepBody}>
-          <ImagePicker files={files} onChange={setFiles} error={errors.images} optional />
+          {isEdit ? (
+            <div className={styles.readOnlyPhotos}>
+              <span className={styles.fieldLegend}>Photos (read-only)</span>
+              <p className={styles.readOnlySub}>
+                Attached photos cannot be changed when editing a report.
+              </p>
+              {existingImages.length > 0 ? (
+                <div className={styles.readOnlyPhotoGrid}>
+                  {existingImages.map((img, idx) => (
+                    <PhotoFrame
+                      key={img.path || idx}
+                      src={img.path}
+                      alt={img.alt || `Photo ${idx + 1}`}
+                      category={values.category}
+                      size="full"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className={styles.readOnlySub}>No photos attached to this report.</p>
+              )}
+            </div>
+          ) : (
+            <ImagePicker files={files} onChange={setFiles} error={errors.images} optional />
+          )}
 
           <section aria-label="Report summary" className={styles.summaryBox}>
             <div className={styles.summarySection}>
@@ -684,7 +768,11 @@ export function ItemForm({ type, initialValues = {}, onSubmit, submitting = fals
             disabled={submitting}
             className={styles.submitBtn}
           >
-            {submitting
+            {isEdit
+              ? submitting
+                ? 'Saving changes...'
+                : 'Save changes'
+              : submitting
               ? 'Submitting...'
               : isFound
               ? 'Submit found report'

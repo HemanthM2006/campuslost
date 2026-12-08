@@ -108,6 +108,15 @@ export function Header() {
     }
   }, [location.pathname, user, refreshUnread]);
 
+  useEffect(() => {
+    if (!user) return undefined;
+    const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      refreshUnread();
+    }, 60000);
+    return () => clearInterval(timer);
+  }, [user, refreshUnread]);
+
   const loadNotifications = useCallback(async () => {
     setNotifLoading(true);
     setNotifError('');

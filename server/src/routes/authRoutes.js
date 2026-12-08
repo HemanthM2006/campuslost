@@ -3,10 +3,12 @@ import { body } from 'express-validator';
 import {
   adminLogin,
   deleteMe,
+  forgotPassword,
   login,
   logout,
   me,
   register,
+  resetPassword,
 } from '../controllers/authController.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import { adminAuthLimiter, authLimiter } from '../middleware/rateLimits.js';
@@ -58,6 +60,26 @@ router.post(
 );
 
 router.post('/logout', logout);
+router.post(
+  '/forgot-password',
+  authLimiter,
+  [body('email').trim().isEmail().withMessage('Valid email is required')],
+  validate,
+  forgotPassword
+);
+router.post(
+  '/reset-password',
+  authLimiter,
+  [
+    body('token').trim().notEmpty().withMessage('Reset token is required'),
+    body('password')
+      .isString()
+      .isLength({ min: 8 })
+      .withMessage('Password must be at least 8 characters'),
+  ],
+  validate,
+  resetPassword
+);
 router.get('/me', optionalAuth, me);
 router.delete('/me', requireAuth, deleteMe);
 
