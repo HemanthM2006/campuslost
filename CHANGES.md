@@ -1,0 +1,88 @@
+# Changes Summary
+
+All changes below are grouped by phase against commits on `master` in `campuslost/`.
+
+## Baseline
+- `3dac7e9` — `Baseline before review fixes`
+- Confirmed `server/.env`, `node_modules`, and `dist` remain excluded via `.gitignore`.
+
+## Phase 1 — Backend logic & security fixes (`607cfa5`)
+- `server/src/controllers/claimController.js`:
+  - Extracted shared `isAdminOnlyItem(item)` helper used across `decideClaim` and `completeClaim`.
+  - Blocked finders (`403`) from completing handovers on sensitive or Security-desk-held items (`completeClaim`).
+  - Notified admin accounts with `/admin/claims/:id` deep links and clarified Security desk custody messages on claim creation (`createClaim`).
+  - Rejected claim submissions against hidden items with `404`.
+  - Replaced non-atomic multi-step updates in `decideClaim`, `completeClaim`, and `withdrawClaim` with conditional atomic `findOneAndUpdate` filters returning `409` if state changed concurrently.
+- `server/src/models/Item.js`:
+  - Added `approvedClaim` field to coordinate single-claim approval locks on standalone MongoDB without transactions.
+- `server/src/controllers/itemController.js`:
+  - Restricted public `listItems` status filtering for non-admin callers to `['open', 'matched', 'claim-pending']`.
+  - Extended `closeItem` so closing an item rejects both `pending` and `approved` claims.
+  - Wrapped report creation DB writes in `try/catch` to unlink uploaded image files via `unlinkUploadedImages` on failure.
+- `server/src/controllers/adminController.js` & `server/src/middleware/upload.js`:
+  - Exported `unlinkUploadedImages` in `upload.js` and cleaned up walk-in upload files on error (`createWalkInItem`).
+  - Updated `closePendingClaimsForItem` to close both `pending` and `approved` claims.
+- `server/src/controllers/authController.js` & `server/src/routes/authRoutes.js`:
+  - Updated `deleteMe` to reject `pending` and `approved` claims on user's items (`"The reporter deleted their account"`), notify claimants, and remove `Match` docs while preserving `Item` docs and photos.
+  - Updated `GET /api/auth/me` to use `optionalAuth`, returning `200 { user: null }` and clearing stale/banned auth cookies when unauthenticated.
+- `server/src/routes/claimRoutes.js` & `server/src/routes/flagRoutes.js`:
+  - Applied `writeLimiter` after `requireAuth` on `POST /api/claims/:id/messages` and `POST /api/items/:id/flag`.
+- `server/src/utils/serialize.js`:
+  - Added `formatShortName` so non-owner, non-admin viewers see shortened reporter names (`"First L."`).
+  - Hid `color`, `brand`, and `description` and set `detailsHidden: true` for sensitive items viewed by strangers.
+- `client/src/pages/ClaimDetail.jsx`, `client/src/components/items/ItemFacts.jsx`, `client/src/pages/ItemDetail.jsx`, `client/src/pages/ItemDetail.module.css`, `client/src/components/items/ItemRow.jsx`, `client/src/components/items/ItemCard.jsx`, `client/src/context/AuthContext.jsx`:
+  - Hid complete-handover action from finders for sensitive/desk-held claims.
+  - Displayed Security desk verification privacy notice on sensitive items for strangers.
+  - Handled `200 { user: null }` responses from `/api/auth/me`.
+- `server/tests/claims.test.js`, `server/package.json`, `README.md`:
+  - Added 8 API integration tests covering custody handovers, admin notifications, claim closure/concurrency, hidden item checks, public status filters, sensitive field redaction, and logged-out `/api/auth/me`.
+
+## Phase 2 — Edit report, password reset, notification count, finder guidance (`c58bb36`)
+- `server/package.json`, `server/package-lock.json`, `server/.env.example`, `server/src/config/env.js`, `server/src/services/mail.js`, `README.md`:
+  - Added `nodemailer` and `mail.js` supporting optional SMTP delivery or dev console reset links.
+- `server/src/models/User.js`, `server/src/controllers/authController.js`, `server/src/routes/authRoutes.js`, `client/src/api/auth.js`:
+  - Implemented `POST /api/auth/forgot-password` (SHA-256 30-minute token, blocked for admin accounts) and `POST /api/auth/reset-password` (bcrypt password update without auto-login).
+- `client/src/pages/EditItem.jsx`, `client/src/App.jsx`, `client/src/components/items/ItemForm.jsx`, `client/src/components/items/ItemForm.module.css`, `client/src/pages/ItemDetail.jsx`:
+  - Added `/items/:id/edit` route reusing `ItemForm` (`mode="edit"`) with locked type and read-only photos via JSON `PATCH`.
+  - Exposed `Edit report` action for item owners when status is `open` or `matched`.
+  - Added finder guidance helper notes under Description and Hidden detail on found reports.
+- `client/src/pages/Login.jsx`, `client/src/pages/Auth.module.css`, `client/src/pages/ForgotPassword.jsx`, `client/src/pages/ResetPassword.jsx`:
+  - Added Forgot password flow and Reset password screen.
+- `client/src/components/layout/Header.jsx`:
+  - Added 60-second background `unreadCount` refresh polling that pauses when `document.hidden` and cleans up on logout/unmount.
+
+## Phase 3 — Visual & UX refinements (`656fbef`)
+- `client/src/components/items/ItemCard.jsx`, `client/src/components/items/ItemCard.module.css`:
+  - Kept 3:2 `.mediaPhoto` frames for photo cards, switched photo-less cards to compact `76px` `.mediaBand` category headers, removed fade-in stagger, and aligned `StatusLabel` (`open` included) at card bottoms with location/date metadata.
+- `client/src/pages/Browse.jsx`, `client/src/pages/Browse.module.css`:
+  - Rendered compact `<ItemList />` rows in `.mobileListCard` below `640px` while keeping the card grid on larger viewports.
+- `client/src/components/items/MatchBreakdown.jsx`, `client/src/components/items/MatchBreakdown.module.css`:
+  - Added `heading` prop support and filtered displayed `sharedWords` to exclude 1–2 character tokens and ordinals (preserving `matcher.js`/`text.js`).
+- `client/src/pages/Home.jsx`, `client/src/pages/Home.module.css`:
+  - Added `heading="Match score"` to match preview, updated Step 3 handover copy to cover both direct handover and Security desk collection, and paired `"Lost your ID card or wallet?"` beside `"Found something sensitive?"` in `.sensitiveGrid`.
+- `client/src/hooks/useDocumentTitle.js`:
+  - Switched title updates to `useLayoutEffect` for immediate tab title updates on navigation.
+- `client/src/pages/Admin.jsx`:
+  - Replaced `'—'` audit metadata fallback with `'None'`.
+- `docs/DESIGN.md`, `docs/AUDIT.md`:
+  - Regenerated design system documentation and recorded post-Phase-3 audit checks.
+
+## Phase 4 — Code health & Admin split (`e3194ad`)
+- `client/src/components/admin/adminSections.js`, `AdminOverview.jsx`, `AdminItems.jsx`, `AdminClaims.jsx`, `AdminCustody.jsx`, `AdminFlags.jsx`, `AdminUsers.jsx`, `AdminAudit.jsx`, `AdminSettings.jsx`:
+  - Extracted section definitions and each Admin portal section out of `Admin.jsx` and `AdminPortalLayout.jsx` into focused components using `Admin.module.css`.
+- `client/src/pages/Admin.jsx` & `client/src/components/layout/AdminPortalLayout.jsx`:
+  - Reduced `Admin.jsx` to tab coordination and shared drawers/dialogs, and moved `ADMIN_SECTIONS` to `adminSections.js`.
+- `client/src/pages/ClaimDetail.jsx`:
+  - Extracted `claimStatus = claim?.status` to clear `react-hooks/exhaustive-deps` warning.
+- `client/src/context/useAuth.js`, `client/src/context/AuthContext.jsx`, and callers (`AdminPortalLayout.jsx`, `AdminRoute.jsx`, `Header.jsx`, `ProtectedRoute.jsx`, `AdminLogin.jsx`, `ClaimDetail.jsx`, `ItemDetail.jsx`, `Login.jsx`, `MyActivity.jsx`, `Register.jsx`):
+  - Separated `AuthContext`/`useAuth` into `useAuth.js` and refactored the initial session check effect in `AuthContext.jsx` to clear `only-export-components` and `set-state-in-effect` warnings.
+
+## Photo upload fixes
+- `client/src/components/items/ItemForm.jsx`:
+  - Added `key="next-btn"` on the Next button and `key="submit-btn"` on the Submit button so React does not reuse the `<button>` across the Step 2 to Step 3 transition and trigger premature form submission.
+  - Added `if (step < 3) { handleNext(); return; }` at the start of `handleSubmit` right after `e.preventDefault()` so pressing Enter in Step 1 or Step 2 advances steps instead of submitting the form.
+- `client/src/components/items/ImagePicker.jsx`:
+  - Added a secondary `"Take photo"` button (`Camera` icon) backed by a hidden `<input type="file" accept="image/*" capture="environment">`, hidden alongside the dropzone when 3 photos are attached.
+  - Added client-side image shrinking (`shrinkImageFile`) before type and 3 MB validation for every picked or dropped photo: decodes via `createImageBitmap(file, { imageOrientation: 'from-image' })`, scales to at most `1600px` on the longest side without upscaling, exports `image/jpeg` at `0.85` quality as `<original-name>.jpg`, shows `"This photo format isn't supported. Try a JPEG or PNG."` on decode failure, keeps the 3 MB safety check, shows `"Preparing photo..."`, and disables controls while processing.
+- `client/src/components/items/ImagePicker.module.css`:
+  - Added disabled dropzone state (`.dropzoneDisabled`) and camera row / preparing status styling (`.cameraRow`, `.preparingText`).

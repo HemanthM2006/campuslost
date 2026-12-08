@@ -204,6 +204,10 @@ export function ItemForm({
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (step < 3) {
+      handleNext();
+      return;
+    }
     const clientErrors = validateItemForm(values, { isIndoor });
     if (Object.keys(clientErrors).length > 0) {
       setErrors(clientErrors);
@@ -757,12 +761,19 @@ export function ItemForm({
         )}
 
         {step < 3 ? (
-          <Button type="button" variant="primary" onClick={handleNext} className={styles.nextBtn}>
+          <Button
+            key="next-btn"
+            type="button"
+            variant="primary"
+            onClick={handleNext}
+            className={styles.nextBtn}
+          >
             <span>Next</span>
             <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
           </Button>
         ) : (
           <Button
+            key="submit-btn"
             type="submit"
             variant="primary"
             disabled={submitting}
