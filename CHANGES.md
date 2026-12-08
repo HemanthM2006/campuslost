@@ -144,3 +144,7 @@ All changes below are grouped by phase against commits on `master` in `campuslos
   - Always rendered `"How matching works"` and its 3 steps using either a live database match or a static `STATIC_EXAMPLE_MATCH` labeled `"Example"`.
 - `client/index.html`:
   - Added `<meta name="theme-color" content="#0F1B2D" />`, Open Graph title/description/type tags, and `<noscript>` fallback message.
+
+### Part 5 — Docs
+- `README.md` & `server/.env.example`:
+  - Documented every production environment variable (`APP_URL`, `TRUST_PROXY`, `ALLOW_LOCAL_DB`, `UPLOADS_DIR`, `ALLOWED_EMAIL_DOMAIN`, `JWT_SECRET`, `ADMIN_*`, `SMTP_*`) and added the `## Deployment` guide covering single-service build/start commands, same-domain deployment, persistent disk for `UPLOADS_DIR`, `/api/health`, seed protection, and single-instance operation.

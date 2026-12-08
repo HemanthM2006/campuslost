@@ -37,27 +37,31 @@ Frontend runs at `http://localhost:5173` (proxying `/api` and `/uploads` to `htt
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `PORT` | `5000` | Express server port |
-| `MONGO_URI` | `mongodb://127.0.0.1:27017/campuslost` | Local MongoDB connection string |
-| `JWT_SECRET` | `change-me` | Secret for signing session JWT cookies (must be changed in production) |
-| `CLIENT_URL` | `http://localhost:5173` | Allowed CORS origin in development |
-| `ALLOWED_EMAIL_DOMAIN` | `""` | Optional email domain suffix enforced on registration (e.g. `atria.edu`) |
+| `NODE_ENV` | `development` | Set to `production` so Express serves `client/dist`, sets secure cookies, and enforces startup safety checks |
+| `APP_URL` | `http://localhost:5173` (dev) / _required_ (prod) | Public site base URL (e.g. `https://campuslost.example.com`), used for password reset links and CSP/CORS checks |
+| `CLIENT_URL` | `http://localhost:5173` (dev) / `""` (prod) | Allowed CORS origin in development, or optional cross-origin client URL in production if different from `APP_URL` |
+| `MONGO_URI` | `mongodb://127.0.0.1:27017/campuslost` | MongoDB connection string (must be non-localhost such as MongoDB Atlas in production unless `ALLOW_LOCAL_DB=true`) |
+| `ALLOW_LOCAL_DB` | `false` | Set `true` only for local production smoke testing against `localhost`/`127.0.0.1` |
+| `JWT_SECRET` | `change-me` | Secret for signing JWT session cookies (production requires 32+ random characters) |
+| `TRUST_PROXY` | `1` | Number of reverse-proxy hops trusted by Express for client IP / rate limiting |
+| `UPLOADS_DIR` | `server/uploads` | Directory path for uploaded `.webp` photos (must point to a persistent disk in production) |
+| `ALLOWED_EMAIL_DOMAIN` | `""` | Strongly recommended in production (e.g. `atria.edu`) so only campus email addresses can register |
 | `MATCH_THRESHOLD` | `50` | Minimum score (`0` to `100`) to save a `Match` document |
 | `RETENTION_DAYS` | `60` | Days before `open` or `matched` reports automatically expire |
-| `NODE_ENV` | `development` | Set to `production` so Express serves `client/dist` and sets secure cookies |
 | `ADMIN_EMAIL` | `admin@campus.edu` | Email for the single fixed Security desk admin account created/synced at server start |
-| `ADMIN_PASSWORD` | _required for admin_ | Password hashed with bcrypt on server start for the Security desk admin account |
+| `ADMIN_PASSWORD` | _required for admin_ | Password hashed with bcrypt on server start for the Security desk admin account (must not be the example value in production) |
 | `SMTP_HOST` | `""` | Optional SMTP host for sending password reset emails via `nodemailer` |
 | `SMTP_PORT` | `587` | Optional SMTP port (uses TLS when `465`) |
 | `SMTP_USER` | `""` | Optional SMTP username |
 | `SMTP_PASS` | `""` | Optional SMTP password |
-| `MAIL_FROM` | `""` | Sender email address for password reset messages |
+| `MAIL_FROM` | `""` | Sender email address for password reset messages (production disables password reset when SMTP is unconfigured) |
 
 ### Scripts
 
 | Command (from root) | Action |
 |---------------------|--------|
 | `npm run dev` | Starts backend (`nodemon`) and frontend (`vite`) together |
-| `npm run build` | Builds the production React bundle into `client/dist` |
+| `npm run build` | Runs `npm ci --prefix server --omit=dev && npm ci --prefix client && npm --prefix client run build` |
 | `npm start` | Starts the Express server (`server/src/server.js`) |
 | `npm run seed` | Wipes the database, seeds users and 18 sample items, and runs matching |
 | `npm test` | Runs matcher and claim/security unit tests (`node --test`; requires local MongoDB running on `127.0.0.1:27017` for `campuslost_test`) |
@@ -142,6 +146,38 @@ Pairs scoring at or above `MATCH_THRESHOLD` (`50`) are saved as `Match` document
 3. The claimant, finder, and admins can exchange messages in the claim thread.
 4. For standard items held `with-finder`, the finder (or an admin) approves or rejects the claim. For sensitive items or items held `at-desk`, only an admin can approve or reject.
 5. After approval and in-person ID check, the finder or admin marks the claim completed (`POST /api/claims/:id/complete`). Both the found item and any linked lost item become `returned`, and competing pending claims are closed.
+
+## Deployment
+
+CampusLost deploys as **one Node service** (Node.js 20+) where Express serves `/api`, uploaded photos under `/uploads`, and the built React app (`client/dist`) on the **same domain**. Frontend and API must remain on the same domain so `HttpOnly` SameSite=Lax authentication cookies work cleanly across browsers.
+
+### Build and Start
+
+```bash
+npm install
+npm run build
+NODE_ENV=production npm start
+```
+
+### Required & Recommended Environment Variables
+
+Set these on your host (never commit `server/.env`):
+
+- `NODE_ENV=production`
+- `APP_URL=https://campuslost.example.com` (public HTTPS URL; required in production)
+- `MONGO_URI` pointing to MongoDB Atlas (local `localhost`/`127.0.0.1` URIs are refused in production unless `ALLOW_LOCAL_DB=true` for local smoke tests)
+- `JWT_SECRET` set to at least 32 random characters
+- `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` (must differ from `.env.example`)
+- `TRUST_PROXY=1` (set to the proxy hop count in front of Node for accurate rate-limit client IPs)
+- `UPLOADS_DIR=/var/data/campuslost/uploads` pointing to a **mounted persistent disk** (ephemeral container disks lose uploaded item photos on restart)
+- `ALLOWED_EMAIL_DOMAIN=atria.edu` (**strongly recommended** in production so only campus email accounts can register)
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` (optional; if any are omitted in production, password reset is disabled with HTTP 503 and hidden on `/login`)
+
+### Operations Notes
+
+- **Health check**: Configure platform health probes to hit `GET /api/health` (unauthenticated; returns `200 { "ok": true, "db": true }` when connected to MongoDB or `503` otherwise).
+- **Database seeding**: **Never run `npm run seed` in production** (it wipes all collections; `seed.js` refuses to execute when `NODE_ENV=production` unless `--force` is passed).
+- **Single instance**: Run a **single Node instance** — Express rate limiters (`express-rate-limit` memory store) and the daily item expiry interval keep their state in process memory.
 
 ## Updating Campus Locations and Floors
 
