@@ -14,7 +14,7 @@ import { ErrorState } from '../components/ui/ErrorState.jsx';
 import { RefCode } from '../components/ui/RefCode.jsx';
 import { Select } from '../components/ui/Select.jsx';
 import { TextArea } from '../components/ui/TextArea.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import { useAuth } from '../context/useAuth.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import styles from './ItemDetail.module.css';

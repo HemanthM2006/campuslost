@@ -16,7 +16,7 @@ import { EmptyState } from '../components/ui/EmptyState.jsx';
 import { ErrorState } from '../components/ui/ErrorState.jsx';
 import { StatusLabel } from '../components/ui/StatusLabel.jsx';
 import { TextArea } from '../components/ui/TextArea.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import { useAuth } from '../context/useAuth.js';
 import { useMeta } from '../context/MetaContext.jsx';
 import { useAsync } from '../hooks/useAsync.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
@@ -36,9 +36,11 @@ export function ClaimDetail() {
   const [busyAction, setBusyAction] = useState('');
   const [actionError, setActionError] = useState('');
 
+  const claimStatus = claim?.status;
+
   // Poll every 15 seconds while claim is pending or approved
   useEffect(() => {
-    if (!claim || !['pending', 'approved'].includes(claim.status)) return undefined;
+    if (!claimStatus || !['pending', 'approved'].includes(claimStatus)) return undefined;
     const timer = setInterval(async () => {
       try {
         const fresh = await getClaim(id);
@@ -48,7 +50,7 @@ export function ClaimDetail() {
       }
     }, 15000);
     return () => clearInterval(timer);
-  }, [claim?.status, id, setData]);
+  }, [claimStatus, id, setData]);
 
   if (loading) {
     return (

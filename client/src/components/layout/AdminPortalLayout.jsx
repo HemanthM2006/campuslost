@@ -1,34 +1,16 @@
 import {
-  ClipboardCheck,
   ExternalLink,
-  FileText,
-  Flag,
-  History,
-  LayoutDashboard,
   LogOut,
   Menu,
-  Settings,
-  ShieldCheck,
   Tag,
-  Users,
   X,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useAuth } from '../../context/useAuth.js';
+import { ADMIN_SECTIONS } from '../admin/adminSections.js';
 import { MapBackdrop } from '../ui/MapBackdrop.jsx';
 import styles from './AdminPortalLayout.module.css';
-
-export const ADMIN_SECTIONS = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'reports', label: 'Reports', icon: FileText },
-  { id: 'claims', label: 'Claims', icon: ClipboardCheck },
-  { id: 'custody', label: 'Security desk', icon: ShieldCheck },
-  { id: 'flags', label: 'Flagged items', icon: Flag },
-  { id: 'users', label: 'Users', icon: Users },
-  { id: 'activity', label: 'Activity log', icon: History },
-  { id: 'settings', label: 'Settings', icon: Settings },
-];
 
 export function AdminPortalLayout({ activeSection, onSelectSection, counts = {}, children }) {
   const { user, logout } = useAuth();

@@ -1,8 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import * as authApi from '../api/auth.js';
 import { getNotifications } from '../api/notifications.js';
-
-const AuthContext = createContext(null);
+import { AuthContext } from './useAuth.js';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -39,8 +38,27 @@ export function AuthProvider({ children }) {
   }, [refreshUnread]);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let active = true;
+    authApi
+      .getMe()
+      .then(async (res) => {
+        if (!active) return;
+        const nextUser = res?.user || null;
+        setUser(nextUser);
+        await refreshUnread(nextUser);
+      })
+      .catch(() => {
+        if (!active) return;
+        setUser(null);
+        setUnreadCount(0);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshUnread]);
 
   const login = useCallback(
     async (credentials) => {
@@ -98,10 +116,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
-  return ctx;
 }

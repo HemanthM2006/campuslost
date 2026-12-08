@@ -13,7 +13,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { getNotifications, markAllNotificationsRead } from '../../api/notifications.js';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useAuth } from '../../context/useAuth.js';
 import { formatRelativeDays } from '../../utils/format.js';
 import { useHero } from './heroContext.js';
 import styles from './Header.module.css';

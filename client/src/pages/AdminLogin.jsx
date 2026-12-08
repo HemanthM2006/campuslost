@@ -4,7 +4,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/Button.jsx';
 import { MapBackdrop } from '../components/ui/MapBackdrop.jsx';
 import { TextField } from '../components/ui/TextField.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import { useAuth } from '../context/useAuth.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { validateEmail } from '../utils/validators.js';
 import styles from './AdminLogin.module.css';

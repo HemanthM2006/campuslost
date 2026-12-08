@@ -4,7 +4,7 @@ import { Button } from '../components/ui/Button.jsx';
 import { Checkbox } from '../components/ui/Checkbox.jsx';
 import { Select } from '../components/ui/Select.jsx';
 import { TextField } from '../components/ui/TextField.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import { useAuth } from '../context/useAuth.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { validateEmail } from '../utils/validators.js';
 import { AuthLayout } from './AuthLayout.jsx';

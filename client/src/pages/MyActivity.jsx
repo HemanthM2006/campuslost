@@ -19,7 +19,7 @@ import { ErrorState } from '../components/ui/ErrorState.jsx';
 import { RefCode } from '../components/ui/RefCode.jsx';
 import { StatusLabel } from '../components/ui/StatusLabel.jsx';
 import { Tabs } from '../components/ui/Tabs.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
+import { useAuth } from '../context/useAuth.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { formatDateTime } from '../utils/format.js';

@@ -1,6 +1,6 @@
 import { ShieldAlert } from 'lucide-react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useAuth } from '../../context/useAuth.js';
 import { ItemRowSkeleton } from '../skeletons/ItemRowSkeleton.jsx';
 import { Button } from '../ui/Button.jsx';
 import { Footer } from './Footer.jsx';

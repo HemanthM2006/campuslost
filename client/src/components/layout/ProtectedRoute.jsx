@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useAuth } from '../../context/useAuth.js';
 import { ItemRowSkeleton } from '../skeletons/ItemRowSkeleton.jsx';
 import { PageHero } from './PageHero.jsx';
 import styles from './RouteGuard.module.css';
