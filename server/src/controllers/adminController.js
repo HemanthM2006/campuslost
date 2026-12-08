@@ -735,13 +735,13 @@ export const updateUser = asyncHandler(async (req, res, next) => {
     user.isBanned = Boolean(req.body.isBanned);
     changes.isBanned = user.isBanned;
     auditAction = user.isBanned ? 'user.disable' : 'user.enable';
+    if (user.isBanned) {
+      user.tokenVersion = (user.tokenVersion || 0) + 1;
+    }
   }
-  if (req.body.role !== undefined && ['student', 'staff', 'admin'].includes(req.body.role)) {
+  if (req.body.role !== undefined && ['student', 'staff'].includes(req.body.role)) {
     user.role = req.body.role;
     changes.role = user.role;
-    if (user.role === 'admin') {
-      auditAction = 'user.makeAdmin';
-    }
   }
 
   await user.save();
@@ -767,32 +767,44 @@ export const listAuditLogs = asyncHandler(async (req, res) => {
     filter.action = new RegExp(`^${escapeRegex(String(action).trim())}`);
   }
 
+  if (q && String(q).trim()) {
+    const regex = new RegExp(escapeRegex(String(q).trim()), 'i');
+    const matchedUsers = await User.find({
+      $or: [{ name: regex }, { email: regex }],
+    })
+      .select('_id')
+      .lean();
+    const actorIds = matchedUsers.map((u) => u._id);
+
+    const orClauses = [
+      { action: regex },
+      { targetType: regex },
+      { 'meta.refCode': regex },
+      { 'meta.refCodes': regex },
+      { 'meta.category': regex },
+      { 'meta.name': regex },
+      { 'meta.email': regex },
+      { 'meta.collectorUsn': regex },
+      { 'meta.note': regex },
+    ];
+    if (actorIds.length > 0) {
+      orClauses.unshift({ actor: { $in: actorIds } });
+    }
+    filter.$or = orClauses;
+  }
+
+  const total = await AuditLog.countDocuments(filter);
+  const pages = Math.max(1, Math.ceil(total / limit));
   const rawLogs = await AuditLog.find(filter)
     .populate('actor', 'name email role')
     .sort({ createdAt: -1 })
-    .limit(500);
+    .skip((page - 1) * limit)
+    .limit(limit);
 
-  let enriched = await enrichAuditLogs(rawLogs);
-  if (q && String(q).trim()) {
-    const needle = String(q).trim().toLowerCase();
-    enriched = enriched.filter(
-      (log) =>
-        (log.actor?.name || '').toLowerCase().includes(needle) ||
-        (log.actor?.email || '').toLowerCase().includes(needle) ||
-        (log.action || '').toLowerCase().includes(needle) ||
-        (log.targetLabel || '').toLowerCase().includes(needle) ||
-        JSON.stringify(log.meta || {})
-          .toLowerCase()
-          .includes(needle)
-    );
-  }
-
-  const total = enriched.length;
-  const pages = Math.max(1, Math.ceil(total / limit));
-  const paged = enriched.slice((page - 1) * limit, page * limit);
+  const logs = await enrichAuditLogs(rawLogs);
 
   return res.json({
-    logs: paged,
+    logs,
     total,
     page,
     pages,

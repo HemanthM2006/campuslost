@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/Button.jsx';
 import { TextField } from '../components/ui/TextField.jsx';
 import { useAuth } from '../context/useAuth.js';
+import { useMeta } from '../context/MetaContext.jsx';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { validateEmail } from '../utils/validators.js';
 import { AuthLayout } from './AuthLayout.jsx';
@@ -11,6 +12,7 @@ import styles from './Auth.module.css';
 export function Login() {
   useDocumentTitle('Log in');
   const { login } = useAuth();
+  const { passwordResetEnabled } = useMeta();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = location.state?.from || '/me';
@@ -82,11 +84,13 @@ export function Login() {
           error={errors.password}
         />
 
-        <div className={styles.forgotRow}>
-          <Link to="/forgot-password" className={styles.forgotLink}>
-            Forgot password?
-          </Link>
-        </div>
+        {passwordResetEnabled && (
+          <div className={styles.forgotRow}>
+            <Link to="/forgot-password" className={styles.forgotLink}>
+              Forgot password?
+            </Link>
+          </div>
+        )}
 
         <Button type="submit" variant="primary" disabled={submitting} className={styles.submitBtn}>
           {submitting ? 'Logging in...' : 'Log in'}

@@ -164,8 +164,8 @@ router.patch(
     body('isBanned').optional().isBoolean().withMessage('isBanned must be a boolean'),
     body('role')
       .optional()
-      .isIn(['student', 'staff', 'admin'])
-      .withMessage('Role must be student, staff, or admin'),
+      .isIn(['student', 'staff'])
+      .withMessage('Role must be student or staff'),
   ],
   validate,
   updateUser

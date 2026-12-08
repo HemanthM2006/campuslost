@@ -26,8 +26,8 @@ export function ResetPassword() {
       setServerError('Reset link is missing or incomplete. Request a new password reset.');
       return;
     }
-    if (password.length < 8) {
-      nextErrors.password = 'Password must be at least 8 characters';
+    if (password.length < 8 || password.length > 72) {
+      nextErrors.password = 'Password must be 8 to 72 characters';
     }
     if (password !== confirmPassword) {
       nextErrors.confirmPassword = 'Passwords do not match';
@@ -78,8 +78,9 @@ export function ResetPassword() {
             label="New password"
             type="password"
             required
+            maxLength={72}
             autoComplete="new-password"
-            placeholder="At least 8 characters"
+            placeholder="8 to 72 characters"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             error={errors.password}
@@ -89,6 +90,7 @@ export function ResetPassword() {
             label="Confirm new password"
             type="password"
             required
+            maxLength={72}
             autoComplete="new-password"
             placeholder="Re-enter your new password"
             value={confirmPassword}

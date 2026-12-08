@@ -1,4 +1,5 @@
 import { CATEGORIES, DESK, FLOORS, ZONES } from '../config/campus.js';
+import { env } from '../config/env.js';
 import { Item } from '../models/Item.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -8,6 +9,7 @@ export const getMeta = asyncHandler(async (req, res) => {
     zones: ZONES,
     floors: FLOORS,
     desk: DESK,
+    passwordResetEnabled: !env.IS_PROD || env.SMTP_CONFIGURED,
   });
 });
 

@@ -53,18 +53,21 @@ export function errorHandler(err, req, res, next) {
       statusCode = 400;
       message = err.message;
     }
+  } else if (err.type === 'entity.parse.failed') {
+    statusCode = 400;
+    message = 'Request body is not valid JSON';
   } else if (err.type === 'entity.too.large') {
     statusCode = 413;
     message = 'Request payload too large';
   }
 
   if (statusCode >= 500) {
-    if (!env.IS_PROD) {
-      console.error(err);
-    }
     if (env.IS_PROD) {
+      console.error(`[500] ${req.method} ${req.path}: ${err.message}\n${err.stack || ''}`);
       message = 'Internal server error';
       fields = undefined;
+    } else {
+      console.error(err);
     }
   }
 

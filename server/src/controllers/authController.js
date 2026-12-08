@@ -11,21 +11,17 @@ import { AppError } from '../middleware/errorHandler.js';
 import { sendPasswordResetEmail } from '../services/mail.js';
 import { notifyMany } from '../services/notify.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { clearAuthCookie, setAuthCookieToken } from '../utils/authCookie.js';
 import { sanitizeUser } from '../utils/serialize.js';
 
 function setAuthCookie(res, user) {
   const token = jwt.sign(
-    { sub: user._id.toString(), role: user.role },
+    { sub: user._id.toString(), role: user.role, tv: user.tokenVersion ?? 0 },
     env.JWT_SECRET,
     { expiresIn: '7d' }
   );
 
-  res.cookie('token', token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: env.IS_PROD,
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  });
+  setAuthCookieToken(res, token);
 }
 
 export const register = asyncHandler(async (req, res, next) => {
@@ -132,15 +128,18 @@ export const adminLogin = asyncHandler(async (req, res, next) => {
 });
 
 export const logout = asyncHandler(async (req, res) => {
-  res.clearCookie('token', {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: env.IS_PROD,
-  });
+  clearAuthCookie(res);
   return res.json({ ok: true });
 });
 
-export const forgotPassword = asyncHandler(async (req, res) => {
+export const forgotPassword = asyncHandler(async (req, res, next) => {
+  const passwordResetEnabled = !env.IS_PROD || env.SMTP_CONFIGURED;
+  if (!passwordResetEnabled) {
+    return next(
+      new AppError('Password reset is not available. Contact the Security desk.', 503)
+    );
+  }
+
   const normalizedEmail = String(req.body.email || '').trim().toLowerCase();
   const genericMessage = 'If an account matches that email, a password reset link has been sent.';
 
@@ -167,13 +166,22 @@ export const forgotPassword = asyncHandler(async (req, res) => {
   user.resetTokenExpires = new Date(Date.now() + 30 * 60 * 1000);
   await user.save();
 
-  const resetUrl = `${env.CLIENT_URL}/reset-password?token=${rawToken}`;
-  await sendPasswordResetEmail(user.email, resetUrl);
+  const resetUrl = `${env.APP_URL}/reset-password?token=${rawToken}`;
+  sendPasswordResetEmail(user.email, resetUrl).catch((err) => {
+    console.error('Failed to send password reset email:', err?.message || err);
+  });
 
   return res.json({ ok: true, message: genericMessage });
 });
 
 export const resetPassword = asyncHandler(async (req, res, next) => {
+  const passwordResetEnabled = !env.IS_PROD || env.SMTP_CONFIGURED;
+  if (!passwordResetEnabled) {
+    return next(
+      new AppError('Password reset is not available. Contact the Security desk.', 503)
+    );
+  }
+
   const token = String(req.body.token || '').trim();
   const password = String(req.body.password || '');
 
@@ -198,6 +206,7 @@ export const resetPassword = asyncHandler(async (req, res, next) => {
   user.passwordHash = await bcrypt.hash(password, 10);
   user.resetTokenHash = undefined;
   user.resetTokenExpires = undefined;
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
   await user.save();
 
   return res.json({
@@ -209,19 +218,33 @@ export const resetPassword = asyncHandler(async (req, res, next) => {
 export const me = asyncHandler(async (req, res) => {
   if (!req.user) {
     if (req.cookies?.token) {
-      res.clearCookie('token', {
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: env.IS_PROD,
-      });
+      clearAuthCookie(res);
     }
     return res.json({ user: null });
   }
   return res.json({ user: sanitizeUser(req.user) });
 });
 
-export const deleteMe = asyncHandler(async (req, res) => {
+export const deleteMe = asyncHandler(async (req, res, next) => {
   const userId = req.user._id;
+  const currentPassword = String(req.body?.password || '');
+
+  if (!currentPassword) {
+    return next(
+      new AppError('Current password is required', 400, {
+        password: 'Current password is required',
+      })
+    );
+  }
+
+  const currentUser = await User.findById(userId);
+  if (!currentUser || !(await bcrypt.compare(currentPassword, currentUser.passwordHash))) {
+    return next(
+      new AppError('Current password is incorrect', 401, {
+        password: 'Current password is incorrect',
+      })
+    );
+  }
 
   const userItems = await Item.find({ reporter: userId }).select('_id title');
   const userItemIds = userItems.map((i) => i._id);
@@ -306,13 +329,10 @@ export const deleteMe = asyncHandler(async (req, res) => {
   }
 
   await Notification.deleteMany({ user: userId });
+  await User.updateOne({ _id: userId }, { $inc: { tokenVersion: 1 } });
   await User.deleteOne({ _id: userId });
 
-  res.clearCookie('token', {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: env.IS_PROD,
-  });
+  clearAuthCookie(res);
 
   return res.json({ ok: true });
 });

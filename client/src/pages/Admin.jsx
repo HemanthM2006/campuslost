@@ -461,20 +461,6 @@ export function Admin() {
     });
   }
 
-  function confirmPromoteUser(targetUser) {
-    askConfirm({
-      title: 'Promote to Admin',
-      message: `Grant full Security desk & Admin portal access to ${targetUser.name} (${targetUser.email})?`,
-      confirmLabel: 'Make admin',
-      confirmVariant: 'danger',
-      run: async () => {
-        await updateAdminUser(targetUser._id, { role: 'admin' });
-        setActionMessage(`Promoted ${targetUser.name} to Admin.`);
-        await Promise.all([users.reload(), overview.reload(), auditLogs.reload()]);
-      },
-    });
-  }
-
   const sectionInfo = SECTION_META[activeSection];
   const todayMax = todayInputMax();
 
@@ -690,7 +676,6 @@ export function Admin() {
             selectSection('reports');
           }}
           onToggleBanUser={confirmToggleBanUser}
-          onPromoteUser={confirmPromoteUser}
         />
       )}
 

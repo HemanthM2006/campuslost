@@ -2,9 +2,7 @@ import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
 
 export async function sendPasswordResetEmail(toEmail, resetUrl) {
-  const hasSmtp = Boolean(env.SMTP_HOST && env.SMTP_PORT && env.SMTP_USER && env.SMTP_PASS && env.MAIL_FROM);
-
-  if (hasSmtp) {
+  if (env.SMTP_CONFIGURED) {
     const transporter = nodemailer.createTransport({
       host: env.SMTP_HOST,
       port: env.SMTP_PORT,

@@ -95,3 +95,27 @@ All changes below are grouped by phase against commits on `master` in `campuslos
   - Added `"engines": { "node": ">=20" }` while preserving `dev`, `start`, `seed`, and `test`.
 - `server/package.json` & `client/package.json`:
   - Added `"engines": { "node": ">=20" }`.
+
+### Part 2 — Server hardening
+- `server/package.json` & `server/package-lock.json`:
+  - Added `compression` dependency.
+- `server/src/config/env.js`:
+  - Added `APP_URL`, `TRUST_PROXY`, `ALLOW_LOCAL_DB`, `UPLOADS_DIR`, and `SMTP_CONFIGURED`.
+  - Enforced production startup checks rejecting short/example `JWT_SECRET`, missing/example `ADMIN_PASSWORD`, localhost `MONGO_URI` (unless `ALLOW_LOCAL_DB=true`), and missing/invalid `APP_URL`.
+- `server/src/server.js`:
+  - Redacted `MONGO_URI` credentials on startup log (`Connected to MongoDB (<host>)`).
+  - Added `SIGTERM`/`SIGINT` graceful shutdown (`server.close`, `clearInterval`, `mongoose.connection.close`), `unhandledRejection` logging, production SMTP disabled warning, and writable `UPLOADS_DIR` check.
+- `server/src/app.js`:
+  - Configured `trust proxy` (`env.TRUST_PROXY`), disabled `x-powered-by`, added `compression()`, enabled `cors()` in production only when `CLIENT_URL` differs from `APP_URL`, added `GET /api/health` (`200`/`503` based on MongoDB readyState), set cache headers (`/uploads` 7d, `/assets` 1y `immutable`, `index.html`/SPA `no-cache`), and configured Helmet CSP `img-src` (`'self'`, `data:`, `blob:`).
+  - **CSP `upgrade-insecure-requests` choice**: Kept `upgrade-insecure-requests` enabled in production when `APP_URL` starts with `https://`, and omitted it when `!IS_PROD` or `APP_URL` begins with `http://` so local HTTP production verification (`http://localhost:5000`) loads local scripts, styles, and uploads cleanly without forced HTTPS upgrades.
+- `server/src/middleware/errorHandler.js`:
+  - Returned `400` `"Request body is not valid JSON"` on `entity.parse.failed` errors and logged production `500` errors (`method`, `path`, `message`, `stack` only, without request bodies or cookies).
+- `server/src/utils/authCookie.js`, `server/src/models/User.js`, `server/src/middleware/auth.js`, `server/src/controllers/authController.js`, `server/src/routes/authRoutes.js`, `server/src/services/mail.js`, `server/src/controllers/metaController.js`:
+  - Centralized JWT cookie options/clearing in `authCookie.js`.
+  - Added `User.tokenVersion` (`tv` JWT claim), verified it in `middleware/auth.js`, and incremented it on password reset, admin ban, and account deletion.
+  - Built password reset links from `env.APP_URL`, switched reset email sending to non-blocking fire-and-forget with error logging, added `passwordResetEnabled` to `GET /api/meta`, and returned `503` from forgot/reset routes when disabled in production.
+  - Enforced 8–72 character password length on server routes (`register`, `reset-password`) and client forms (`Register.jsx`, `ResetPassword.jsx`), and required current password (`400`/`401`) in `DELETE /api/auth/me` and `MyActivity.jsx` (`client/src/api/auth.js`, `client/src/context/MetaContext.jsx`, `client/src/pages/Login.jsx`).
+- `server/src/routes/adminRoutes.js`, `server/src/controllers/adminController.js`, `client/src/components/admin/AdminUsers.jsx`, `client/src/pages/Admin.jsx`:
+  - Removed `'admin'` role promotion from user update validation, controller, and Admin UI menu; rewrote `listAuditLogs` to filter `action` prefix and `q` (matching user IDs, `action`, `targetType`, and `meta.*` escaped regex) directly in MongoDB with `countDocuments`, `skip`, and `limit`.
+- `server/src/middleware/upload.js`, `server/src/models/Notification.js`, `server/src/seed/seed.js`, `server/tests/claims.test.js`:
+  - Switched upload storage/cleanup to `env.UPLOADS_DIR`, added a 90-day TTL index on `Notification.createdAt`, guarded `seed.js` against running in production without `--force`, and added integration tests for health, delete-account password checks, role validation, `tokenVersion` revocation, and invalid JSON handling.

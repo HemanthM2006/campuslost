@@ -45,8 +45,8 @@ export function Register() {
     if (!values.name.trim()) nextErrors.name = 'Name is required';
     const emailErr = validateEmail(values.email);
     if (emailErr) nextErrors.email = emailErr;
-    if (!values.password || values.password.length < 8) {
-      nextErrors.password = 'Password must be at least 8 characters';
+    if (!values.password || values.password.length < 8 || values.password.length > 72) {
+      nextErrors.password = 'Password must be 8 to 72 characters';
     }
     if (!values.acceptTerms) {
       nextErrors.acceptTerms = 'You must agree to the Terms of Service and Privacy Policy';
@@ -117,9 +117,10 @@ export function Register() {
           label="Password"
           type="password"
           required
+          maxLength={72}
           autoComplete="new-password"
-          placeholder="At least 8 characters"
-          helper="At least 8 characters."
+          placeholder="8 to 72 characters"
+          helper="8 to 72 characters."
           value={values.password}
           onChange={(e) => setField('password', e.target.value)}
           error={errors.password}

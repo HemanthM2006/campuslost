@@ -20,8 +20,8 @@ export function getMe() {
   return apiRequest('/auth/me');
 }
 
-export function deleteMe() {
-  return apiRequest('/auth/me', { method: 'DELETE' });
+export function deleteMe(password) {
+  return apiRequest('/auth/me', { method: 'DELETE', body: { password } });
 }
 
 export function forgotPassword(email) {

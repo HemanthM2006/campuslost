@@ -11,7 +11,14 @@ async function loadUserFromCookie(req) {
   if (!decoded?.sub) return null;
 
   const user = await User.findById(decoded.sub).select('-passwordHash');
-  return user || null;
+  if (!user) return null;
+
+  const tokenVersion = typeof decoded.tv === 'number' ? decoded.tv : 0;
+  if (tokenVersion !== (user.tokenVersion ?? 0)) {
+    return null;
+  }
+
+  return user;
 }
 
 export async function requireAuth(req, res, next) {

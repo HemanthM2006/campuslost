@@ -381,3 +381,79 @@ test('8. /api/auth/me returns 200 {user:null} when logged out', async () => {
   assert.equal(res.status, 200);
   assert.deepEqual(res.data, { user: null });
 });
+
+test('9. GET /api/health returns 200 with ok and db', async () => {
+  const anon = createClient(baseUrl);
+  const res = await anon.request('/health');
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.data, { ok: true, db: true });
+});
+
+test('10. DELETE /api/auth/me requires current password (400 missing, 401 wrong, 200 valid)', async () => {
+  const student = await registerAndLogin('DeletePass', 'deletepass');
+
+  const missing = await student.client.request('/auth/me', {
+    method: 'DELETE',
+    body: {},
+  });
+  assert.equal(missing.status, 400);
+
+  const wrong = await student.client.request('/auth/me', {
+    method: 'DELETE',
+    body: { password: 'WrongPassword!' },
+  });
+  assert.equal(wrong.status, 401);
+
+  const valid = await student.client.request('/auth/me', {
+    method: 'DELETE',
+    body: { password: student.password },
+  });
+  assert.equal(valid.status, 200);
+
+  const after = await student.client.request('/auth/me');
+  assert.equal(after.status, 200);
+  assert.deepEqual(after.data, { user: null });
+});
+
+test('11. admin cannot promote user role to admin', async () => {
+  const student = await registerAndLogin('NoAdminRole', 'noadminrole');
+  const admin = await loginAdmin();
+
+  const res = await admin.client.request(`/admin/users/${student.user._id}`, {
+    method: 'PATCH',
+    body: { role: 'admin' },
+  });
+  assert.equal(res.status, 400);
+});
+
+test('12. password reset increments tokenVersion and invalidates existing sessions', async () => {
+  const student = await registerAndLogin('TokenVer', 'tokenver');
+  const crypto = await import('crypto');
+  const rawToken = 'test-reset-token-value-1234567890';
+  const hash = crypto.createHash('sha256').update(rawToken).digest('hex');
+
+  await User.updateOne(
+    { _id: student.user._id },
+    { $set: { resetTokenHash: hash, resetTokenExpires: new Date(Date.now() + 10 * 60 * 1000) } }
+  );
+
+  const resetRes = await createClient(baseUrl).request('/auth/reset-password', {
+    method: 'POST',
+    body: { token: rawToken, password: 'NewPassword123!' },
+  });
+  assert.equal(resetRes.status, 200);
+
+  const staleMe = await student.client.request('/auth/me');
+  assert.deepEqual(staleMe.data, { user: null });
+});
+
+test('13. invalid JSON returns 400 friendly message', async () => {
+  const res = await fetch(`${baseUrl}/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{"email":',
+  });
+  const data = await res.json();
+  assert.equal(res.status, 400);
+  assert.equal(data.error?.message, 'Request body is not valid JSON');
+});

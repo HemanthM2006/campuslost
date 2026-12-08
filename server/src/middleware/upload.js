@@ -7,7 +7,7 @@ import { env } from '../config/env.js';
 import { AppError } from './errorHandler.js';
 
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const UPLOADS_DIR = path.join(env.SERVER_ROOT, 'uploads');
+const UPLOADS_DIR = env.UPLOADS_DIR;
 
 const upload = multer({
   storage: multer.memoryStorage(),

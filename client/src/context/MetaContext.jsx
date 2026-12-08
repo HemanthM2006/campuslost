@@ -9,6 +9,7 @@ export function MetaProvider({ children }) {
     zones: [],
     floors: [],
     desk: null,
+    passwordResetEnabled: false,
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -23,6 +24,7 @@ export function MetaProvider({ children }) {
         zones: data.zones || [],
         floors: data.floors || [],
         desk: data.desk || null,
+        passwordResetEnabled: Boolean(data.passwordResetEnabled),
       });
     } catch (err) {
       setError(err);

@@ -19,6 +19,7 @@ import { ErrorState } from '../components/ui/ErrorState.jsx';
 import { RefCode } from '../components/ui/RefCode.jsx';
 import { StatusLabel } from '../components/ui/StatusLabel.jsx';
 import { Tabs } from '../components/ui/Tabs.jsx';
+import { TextField } from '../components/ui/TextField.jsx';
 import { useAuth } from '../context/useAuth.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
@@ -38,6 +39,8 @@ export function MyActivity() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteDialogError, setDeleteDialogError] = useState('');
 
   const myItems = useAsync(getMyItems, []);
   const myMatches = useAsync(getMyMatches, []);
@@ -80,16 +83,21 @@ export function MyActivity() {
   }
 
   async function handleDeleteAccount() {
+    if (!deletePassword) {
+      setDeleteDialogError('Enter your current password to confirm account deletion.');
+      return;
+    }
     setDeletingAccount(true);
     setDeleteError('');
+    setDeleteDialogError('');
     try {
-      await deleteMe();
+      await deleteMe(deletePassword);
       setDeleteDialogOpen(false);
+      setDeletePassword('');
       await refresh();
       navigate('/', { replace: true });
     } catch (err) {
-      setDeleteError(err.message || 'Could not delete your account.');
-      setDeleteDialogOpen(false);
+      setDeleteDialogError(err.message || 'Could not delete your account.');
     } finally {
       setDeletingAccount(false);
     }
@@ -160,6 +168,8 @@ export function MyActivity() {
               variant="danger"
               onClick={() => {
                 setDeleteError('');
+                setDeleteDialogError('');
+                setDeletePassword('');
                 setDeleteDialogOpen(true);
               }}
             >
@@ -378,9 +388,27 @@ export function MyActivity() {
         busy={deletingAccount}
         onConfirm={handleDeleteAccount}
         onCancel={() => {
-          if (!deletingAccount) setDeleteDialogOpen(false);
+          if (!deletingAccount) {
+            setDeleteDialogOpen(false);
+            setDeletePassword('');
+            setDeleteDialogError('');
+          }
         }}
-      />
+      >
+        <TextField
+          label="Current password"
+          type="password"
+          required
+          autoComplete="current-password"
+          placeholder="Enter your password to confirm"
+          value={deletePassword}
+          onChange={(e) => {
+            setDeletePassword(e.target.value);
+            if (deleteDialogError) setDeleteDialogError('');
+          }}
+          error={deleteDialogError}
+        />
+      </ConfirmDialog>
     </div>
   );
 }

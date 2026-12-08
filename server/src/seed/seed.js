@@ -21,8 +21,13 @@ const daysAgo = (n, hour = 11) => {
 };
 
 async function seed() {
+  if (env.IS_PROD && !process.argv.includes('--force')) {
+    console.error('Refusing to run seed in production (NODE_ENV=production). Pass --force to override.');
+    process.exit(1);
+  }
+
   await mongoose.connect(env.MONGO_URI);
-  console.log(`Connected to ${env.MONGO_URI}`);
+  console.log('Connected to MongoDB for seeding');
 
   await Promise.all([
     User.deleteMany({}),

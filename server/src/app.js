@@ -1,8 +1,10 @@
 import path from 'path';
+import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
+import mongoose from 'mongoose';
 import morgan from 'morgan';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
@@ -17,19 +19,42 @@ import notificationRoutes from './routes/notificationRoutes.js';
 
 const app = express();
 
+app.set('trust proxy', env.TRUST_PROXY);
+app.disable('x-powered-by');
+
+const defaultCsp = helmet.contentSecurityPolicy.getDefaultDirectives();
 app.use(
   helmet({
     crossOriginResourcePolicy: {
       policy: env.IS_PROD ? 'same-origin' : 'cross-origin',
     },
+    contentSecurityPolicy: {
+      directives: {
+        ...defaultCsp,
+        'img-src': ["'self'", 'data:', 'blob:'],
+        'upgrade-insecure-requests': env.IS_PROD && env.APP_URL.startsWith('https://') ? [] : null,
+      },
+    },
   })
 );
-app.use(
-  cors({
-    origin: env.CLIENT_URL,
-    credentials: true,
-  })
-);
+
+if (!env.IS_PROD) {
+  app.use(
+    cors({
+      origin: env.CLIENT_URL,
+      credentials: true,
+    })
+  );
+} else if (env.CLIENT_URL && env.CLIENT_URL !== env.APP_URL) {
+  app.use(
+    cors({
+      origin: env.CLIENT_URL,
+      credentials: true,
+    })
+  );
+}
+
+app.use(compression());
 app.use(cookieParser());
 app.use(express.json({ limit: '100kb' }));
 
@@ -37,7 +62,19 @@ if (!env.IS_PROD) {
   app.use(morgan('dev'));
 }
 
-app.use('/uploads', express.static(path.join(env.SERVER_ROOT, 'uploads')));
+app.use(
+  '/uploads',
+  express.static(env.UPLOADS_DIR, {
+    setHeaders: (res) => {
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+    },
+  })
+);
+
+app.get('/api/health', (req, res) => {
+  const db = mongoose.connection.readyState === 1;
+  return res.status(db ? 200 : 503).json({ ok: db, db });
+});
 
 app.use('/api/auth', authRoutes);
 app.use('/api', metaRoutes);
@@ -50,8 +87,26 @@ app.use('/api/admin', adminRoutes);
 
 if (env.IS_PROD) {
   const clientDist = path.resolve(env.SERVER_ROOT, '../client/dist');
-  app.use(express.static(clientDist));
+  app.use(
+    '/assets',
+    express.static(path.join(clientDist, 'assets'), {
+      setHeaders: (res) => {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      },
+    })
+  );
+  app.use(
+    express.static(clientDist, {
+      index: false,
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('index.html')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      },
+    })
+  );
   app.get(/^(?!\/api|\/uploads).*/, (req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
     res.sendFile(path.join(clientDist, 'index.html'));
   });
 }

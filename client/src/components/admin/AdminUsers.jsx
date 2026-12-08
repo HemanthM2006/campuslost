@@ -1,4 +1,4 @@
-import { Ban, CheckCircle2, FileText, UserCheck } from 'lucide-react';
+import { Ban, CheckCircle2, FileText } from 'lucide-react';
 import styles from '../../pages/Admin.module.css';
 import { formatDate } from '../../utils/format.js';
 import { TableSkeleton } from '../skeletons/TableSkeleton.jsx';
@@ -26,7 +26,6 @@ export function AdminUsers({
   onPageChange,
   onViewUserReports,
   onToggleBanUser,
-  onPromoteUser,
 }) {
   return (
     <section aria-label="Accounts" className={styles.card}>
@@ -121,17 +120,6 @@ export function AdminUsers({
                                   icon: u.isBanned ? CheckCircle2 : Ban,
                                   tone: u.isBanned ? 'default' : 'danger',
                                   onClick: () => onToggleBanUser(u),
-                                },
-                              ]
-                            : []),
-                          ...(u.role !== 'admin' && !u.isPrimaryAdmin
-                            ? [
-                                {
-                                  id: 'make-admin',
-                                  label: 'Make admin',
-                                  icon: UserCheck,
-                                  tone: 'danger',
-                                  onClick: () => onPromoteUser(u),
                                 },
                               ]
                             : []),

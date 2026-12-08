@@ -24,8 +24,8 @@ router.post(
     body('email').trim().isEmail().withMessage('Valid email is required'),
     body('password')
       .isString()
-      .isLength({ min: 8 })
-      .withMessage('Password must be at least 8 characters'),
+      .isLength({ min: 8, max: 72 })
+      .withMessage('Password must be 8 to 72 characters'),
     body('acceptTerms')
       .custom((val) => val === true || val === 'true')
       .withMessage('You must accept the terms'),
@@ -74,8 +74,8 @@ router.post(
     body('token').trim().notEmpty().withMessage('Reset token is required'),
     body('password')
       .isString()
-      .isLength({ min: 8 })
-      .withMessage('Password must be at least 8 characters'),
+      .isLength({ min: 8, max: 72 })
+      .withMessage('Password must be 8 to 72 characters'),
   ],
   validate,
   resetPassword
