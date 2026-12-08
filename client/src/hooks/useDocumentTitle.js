@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 
 export function useDocumentTitle(title) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (title) {
       document.title = `${title} | CampusLost`;
     } else {

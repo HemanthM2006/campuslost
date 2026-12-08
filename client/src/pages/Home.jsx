@@ -159,19 +159,20 @@ export function Home() {
               </article>
             </div>
 
-            <MatchBreakdown match={demoMatch} />
+            <MatchBreakdown match={demoMatch} heading="Match score" />
 
             <ol className={styles.steps}>
               <li>Report what you lost or found with its Atria campus location.</li>
               <li>Get matched automatically by category, description, location, and date.</li>
               <li>
-                Claim and collect at the Security desk in the Admin building with your college ID.
+                Claim it, then collect it from the finder, or from the Security desk in the Admin
+                building for ID cards, wallets, phones, keys, and laptops. Bring your college ID.
               </li>
             </ol>
           </section>
         )}
 
-        <div className={styles.bottomGrid}>
+        <div className={styles.sensitiveGrid}>
           <section aria-labelledby="desk-heading" className={styles.card}>
             <h2 id="desk-heading" className={styles.sectionTitle}>
               Found something sensitive?
@@ -186,18 +187,31 @@ export function Home() {
             </p>
           </section>
 
-          {stats && stats.returnedTotal > 0 && (
-            <section aria-label="Campus return count" className={styles.statsCard}>
-              <span className={styles.statsNum}>{stats.returnedTotal}</span>
-              <p className={styles.statsText}>
-                Item{stats.returnedTotal === 1 ? '' : 's'} returned to{' '}
-                {stats.returnedTotal === 1 ? 'its owner' : 'their owners'}
-                {stats.since ? <> since {formatMonthYear(stats.since)}</> : ''}
-                .
-              </p>
-            </section>
-          )}
+          <section aria-labelledby="lost-desk-heading" className={styles.card}>
+            <h2 id="lost-desk-heading" className={styles.sectionTitle}>
+              Lost your ID card or wallet?
+            </h2>
+            <p className={styles.deskLine}>
+              <strong>{desk?.name || 'Security desk, Admin building'}</strong>
+            </p>
+            <p className={styles.deskText}>
+              Sensitive items are handed straight to the Security desk. Check there first,{' '}
+              {desk?.hours || 'Mon to Sat, 9:00 to 17:00'}.
+            </p>
+          </section>
         </div>
+
+        {stats && stats.returnedTotal > 0 && (
+          <section aria-label="Campus return count" className={styles.statsCard}>
+            <span className={styles.statsNum}>{stats.returnedTotal}</span>
+            <p className={styles.statsText}>
+              Item{stats.returnedTotal === 1 ? '' : 's'} returned to{' '}
+              {stats.returnedTotal === 1 ? 'its owner' : 'their owners'}
+              {stats.since ? <> since {formatMonthYear(stats.since)}</> : ''}
+              .
+            </p>
+          </section>
+        )}
       </div>
     </div>
   );

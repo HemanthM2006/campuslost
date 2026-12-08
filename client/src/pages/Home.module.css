@@ -194,9 +194,9 @@
   color: var(--ink);
 }
 
-.bottomGrid {
+.sensitiveGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(240px, 0.8fr);
+  grid-template-columns: 1fr 1fr;
   gap: var(--space-5);
   align-items: stretch;
 }
@@ -213,15 +213,15 @@
 }
 
 .statsCard {
-  padding: var(--space-5);
+  padding: var(--space-4) var(--space-5);
   background: linear-gradient(160deg, var(--navy-900) 0%, var(--navy-800) 100%);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   color: var(--navy-ink);
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--space-2);
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-4);
 }
 
 .statsNum {
@@ -256,7 +256,7 @@
     padding-left: 0;
   }
 
-  .bottomGrid {
+  .sensitiveGrid {
     grid-template-columns: 1fr;
   }
 }

@@ -27,6 +27,12 @@
   overflow-wrap: anywhere;
 }
 
+.headingLabel {
+  margin: 0;
+  font-size: var(--text-lg);
+  color: var(--ink);
+}
+
 .scoreBox {
   font-family: var(--font-mono);
   font-weight: 500;

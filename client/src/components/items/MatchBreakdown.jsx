@@ -13,7 +13,13 @@ const PARTS = [
   { key: 'attributes', label: 'Attributes', max: 10 },
 ];
 
-export function MatchBreakdown({ match, currentItemId, onDismiss, dismissing = false }) {
+export function MatchBreakdown({
+  match,
+  currentItemId,
+  heading = '',
+  onDismiss,
+  dismissing = false,
+}) {
   const { formatLocation, zoneLabel, isAdjacent } = useMeta();
 
   const lost = match.lostItem;
@@ -49,8 +55,11 @@ export function MatchBreakdown({ match, currentItemId, onDismiss, dismissing = f
       sentences.push(`${diffDays} days apart.`);
     }
 
-    if (match.sharedWords?.length > 0) {
-      sentences.push(`Shared words: ${match.sharedWords.slice(0, 6).join(', ')}.`);
+    const visibleSharedWords = (match.sharedWords || [])
+      .filter((w) => w.length >= 3 && !/^\d+(st|nd|rd|th)$/i.test(w))
+      .slice(0, 6);
+    if (visibleSharedWords.length > 0) {
+      sentences.push(`Shared words: ${visibleSharedWords.join(', ')}.`);
     }
 
     return sentences.join(' ');
@@ -60,10 +69,16 @@ export function MatchBreakdown({ match, currentItemId, onDismiss, dismissing = f
     <div className={styles.card}>
       <div className={styles.header}>
         <div className={styles.titleRow}>
-          <RefCode code={otherItem.refCode} />
-          <Link to={`/items/${otherItem._id}`} className={styles.itemLink}>
-            {otherItem.title}
-          </Link>
+          {heading ? (
+            <h3 className={styles.headingLabel}>{heading}</h3>
+          ) : (
+            <>
+              <RefCode code={otherItem.refCode} />
+              <Link to={`/items/${otherItem._id}`} className={styles.itemLink}>
+                {otherItem.title}
+              </Link>
+            </>
+          )}
         </div>
         <div className={styles.scoreBox}>
           <span className={styles.scoreNum}>{match.score}</span>

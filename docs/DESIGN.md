@@ -1,93 +1,197 @@
-Direction: "Campus Map", a calm, structured, trustworthy lost-and-found board for the Atria campus. Deep navy hero and footer bands (--navy-900, --navy-800) with subtle topographic contour lines anchor crisp white elevated content panels (#FFFFFF) over a cool light canvas (--bg #F3F5F7) patterned with static low-opacity navy contour lines. Browse uses equal-height cards so people spot their item visually first; detailed metadata lives on the item detail page.
+---
+name: CampusLost (Campus Map)
+description: Calm, structured lost-and-found notice board and verified Security desk handover platform for the Atria campus.
+colors:
+  canvas: "#F3F5F7"
+  navy-hero: "#0F1B2D"
+  navy-panel: "#16263D"
+  surface: "#F6F7F7"
+  card-surface: "#FFFFFF"
+  card-border: "#DDE1E5"
+  surface-hover: "#E6E9EC"
+  tile-bg: "#E5E9EC"
+  skeleton: "#DCE0E3"
+  ink: "#15202B"
+  ink-muted: "#4A5561"
+  rule: "#C6CCD1"
+  accent: "#B93E0B"
+  accent-hover: "#963108"
+  accent-ink: "#FFFFFF"
+  lost: "#A1271B"
+  lost-tint: "#F9E5E3"
+  found: "#1E6B47"
+  found-tint: "#E2F0E9"
+  matched: "#1F4E8C"
+  pending: "#8A5A00"
+  returned: "#4A5561"
+  tint-slate: "#E7EAED"
+  tint-slate-ink: "#3D4852"
+  tint-blue: "#E5EDF6"
+  tint-blue-ink: "#1F4E8C"
+  tint-teal: "#E2F0EE"
+  tint-teal-ink: "#175C54"
+  tint-amber: "#F5ECD9"
+  tint-amber-ink: "#7A4F00"
+  tint-sage: "#E6EFE9"
+  tint-sage-ink: "#1E6B47"
+typography:
+  display:
+    fontFamily: "'Bricolage Grotesque', sans-serif"
+    fontSize: "48px"
+    fontWeight: 700
+    lineHeight: 1.15
+    letterSpacing: "-0.02em"
+  headline:
+    fontFamily: "'Bricolage Grotesque', sans-serif"
+    fontSize: "28px"
+    fontWeight: 700
+    lineHeight: 1.15
+    letterSpacing: "-0.015em"
+  title:
+    fontFamily: "'Bricolage Grotesque', sans-serif"
+    fontSize: "21px"
+    fontWeight: 700
+    lineHeight: 1.15
+    letterSpacing: "-0.01em"
+  body:
+    fontFamily: "'Public Sans', sans-serif"
+    fontSize: "17px"
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: "'Public Sans', sans-serif"
+    fontSize: "13px"
+    fontWeight: 600
+    lineHeight: 1.4
+  mono:
+    fontFamily: "'IBM Plex Mono', monospace"
+    fontSize: "13px"
+    fontWeight: 500
+    lineHeight: 1.4
+rounded:
+  sm: "6px"
+  md: "10px"
+  lg: "12px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "12px"
+  base: "16px"
+  lg: "24px"
+  xl: "32px"
+  2xl: "48px"
+  3xl: "64px"
+components:
+  button-primary:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.accent-ink}"
+    rounded: "{rounded.md}"
+    padding: "12px 16px"
+  button-primary-hover:
+    backgroundColor: "{colors.accent-hover}"
+  button-secondary:
+    backgroundColor: "{colors.card-surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+    padding: "12px 16px"
+  card:
+    backgroundColor: "{colors.card-surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "12px"
+---
 
-Colors (CSS variables in src/styles/tokens.css; no other colors anywhere):
-  --bg #F3F5F7 (cool light canvas background with static fixed 4.5% navy contour SVG pattern; never pure white, never beige or cream)
-  --navy-900 #0F1B2D (hero base, footer surface, dark map brand panels; also fades gently at 6% for 96px below every hero into --bg)
-  --navy-800 #16263D (secondary navy stop in hero gradient and auth brand panels)
-  --navy-ink #FFFFFF (primary text on --navy-900 and --navy-800)
-  --navy-ink-2 #C2CDDB (secondary/muted text on --navy-900 and --navy-800; WCAG AA >= 4.5:1)
-  --navy-border rgba(255, 255, 255, 0.16) (dividers and secondary button borders on dark navy)
-  --surface #F6F7F7 (secondary panels, table wells, and neutral form controls)
-  --card-surface #FFFFFF (floating content panels, item cards, auth cards, filter panel)
-  --card-border #DDE1E5 (1px light card border; darkens to --ink-2 on hover)
-  --surface-hover #E6E9EC (row and control hover background tint)
-  --tile-bg #E5E9EC (category/empty-state icon tile background)
-  --skeleton #DCE0E3 (flat loading skeleton block fill)
-  --ink #15202B (primary text on light surfaces, active tab underline)
-  --ink-hover #243444
-  --ink-2 #4A5561 (secondary text on light surfaces)
-  --rule #C6CCD1 (1px borders on inputs, buttons, and dividers)
-  --accent #B93E0B (signal orange: primary buttons, logo mark, input focus ring, and subtle MapBackdrop pin dots)
-  --accent-hover #963108
-  --accent-ink #FFFFFF (text on accent)
-  --lost-tint #F9E5E3, --found-tint #E2F0E9 (soft pill backgrounds for Lost and Found type pills)
-  Category placeholder tints (all muted, WCAG AA >= 4.5:1 with paired icon color):
-  --tint-slate #E7EAED / --tint-slate-ink #3D4852 (sensitive items with Lock icon)
-  --tint-blue #E5EDF6 / --tint-blue-ink #1F4E8C (umbrella, spectacles, watch-jewellery)
-  --tint-teal #E2F0EE / --tint-teal-ink #175C54 (water-bottle, clothing)
-  --tint-amber #F5ECD9 / --tint-amber-ink #7A4F00 (books-notes, bag)
-  --tint-sage #E6EFE9 / --tint-sage-ink #1E6B47 (earphones, charger, calculator, other)
-  Status colors:
-  - Lost and Found report type pills use colored text on their soft tint fill (--lost on --lost-tint, --found on --found-tint) inside lists and detail facts; Browse card image overlay chips use solid brand orange (--accent #B93E0B) for Lost and solid green (--found #1E6B47) for Found with white text (--accent-ink #FFFFFF).
-  - Lifecycle status (Matched, Claim pending, Returned, Closed, Expired) uses a small colored dot plus text, not a boxed badge; Open is hidden on Browse cards because it is the default.
-  --lost #A1271B, --found #1E6B47, --matched #1F4E8C, --pending #8A5A00, --returned #4A5561
+# Design System: CampusLost ("Campus Map")
 
-Typography:
-- Headings (h1 through h4, display wordmark): Bricolage Grotesque (600, 700 via @fontsource/bricolage-grotesque).
-- Body, controls, pagination buttons, and dates: Public Sans (400, 600, 700 via @fontsource/public-sans).
-- Reference codes and metric counts only: IBM Plex Mono (500 via @fontsource/ibm-plex-mono).
-- Sizes: 13 / 15 / 17 (body) / 21 / 28 / 48 px; h1 is 48px on desktop, drops to 34px at <= 640px, with letter-spacing -0.02em.
-- Line height 1.5 for body, 1.15 to 1.2 for headings. Max text width 68ch. Headings in sentence case.
+## Overview
 
-Shape & Elevation:
-- Border radius: 12px (--radius-lg) on cards, floating overlapping panels, and card media frames; 10px (--radius-md) on inputs, selects, buttons, chips, and compact rows; 6px (--radius-sm) on small status pills and count badges.
-- Soft elevation shadows allowed on cards and overlapping panels:
-  --shadow-card: 0 1px 2px rgba(15, 27, 45, 0.06), 0 4px 12px rgba(15, 27, 45, 0.04)
-  --shadow-card-hover: 0 4px 10px rgba(15, 27, 45, 0.08), 0 12px 24px rgba(15, 27, 45, 0.06)
+**Creative North Star: "The Campus Notice Board on a Blueprint"**
 
-Backgrounds, Layout Shell & Hero Band:
-- Page Canvas: --bg (#F3F5F7) carries a fixed, static SVG topographic contour background in --navy-900 (#0F1B2D) at 4.5% opacity (no animation), so cards and panels sit crisply in white (#FFFFFF) on top.
-- Header: transparent over the navy hero band with white text; transitions over 150ms to solid white (#FFFFFF) with dark text and a bottom border after scrolling 8px. Left cluster holds the CampusLost logo plus text links ("Browse", "My reports" when signed in, and "Admin" for admins) with subtle active underlines; right cluster holds the notification bell dropdown, one filled orange "Report item" dropdown button ("I lost something" / "I found something"), and the initials account menu (or plain "Log in" link when signed out). Under 768px, shows logo, bell, and a menu button opening a full-width drawer.
-- Navy Hero Band: present on every page (Home ~280px hero body, inner pages ~180px hero body, plus header offset). Uses --navy-900 to --navy-800 directional gradient with <MapBackdrop /> (smooth 1px white topographic contour strokes at 6 to 10% opacity plus 3 small softly pulsing --accent pin dots positioned in the right half of the hero below the header bar). Beneath every hero band, a 96px soft vertical fade from rgba(15, 27, 45, 0.06) into --bg blends the dark hero smoothly into the page.
-- Overlapping Content Panel: primary white content panels overlap the navy hero band by 48px (negative margin) within the 1120px container so search bars, forms, and tabs float cleanly over the navy band.
-- Admin Portal: standalone compact left navy sidebar (248px, --navy-900 to --navy-800 gradient with subtle contour lines, no pins) and full-width --bg content workspace with 12px white table/metric cards. Sections: Dashboard (5 clickable metrics, Needs attention queue including >7d desk items, Recent activity), Reports (multi-filter, sortable, bulk actions, slide-over inspection drawer), Claims (status tabs + side-by-side proof comparison), Security desk (walk-in logging, USN + ID verified handover dialog, >7d aging highlight), Flagged items, Users (role/status filters, reports count, overflow actions), Activity log, and Settings (retention purge).
-- Footer: --navy-900 surface with white and muted (--navy-ink-2) text in 3 short columns (CampusLost blurb, Links, Security desk hours: Admin building, Mon-Sat 9:00-17:00).
+CampusLost uses the "Campus Map" design system across every public, student, and Security desk surface. Deep navy hero and navigation landmarks (`#0F1B2D` to `#16263D`) overlaid with slow-drifting topographic SVG contour lines ground elevated white (`#FFFFFF`) panels and cards above a cool `#F3F5F7` canvas patterned with static 4.5% opacity navy contours.
 
-Spacing scale: 4, 8, 12, 16, 24, 32, 48, 64 px. Page max width 1120px, content left-aligned, generous whitespace.
+One signal orange (`#B93E0B`) serves as the single interactive brand accent across buttons, focus rings, logo marks, and map pin accents. Copy reads like a helpful campus notice board: plain, specific to Atria landmarks, and free of hype or promotional filler.
 
-Motion:
-- MapBackdrop contour lines in hero bands drift via CSS transform translate (40s to 60s, infinite, alternate) and hero map pins pulse softly; canvas background contours remain completely static.
-- Header scroll fill transition: 150ms ease.
-- Browse cards: hover lifts 3px, deepens shadow to --shadow-card-hover, and zooms media 1.03 over 200ms; initial card entrance fades up with a 40ms stagger (max 12 cards, 300ms each).
-- All animations, transforms, and skeleton pulses are disabled under prefers-reduced-motion: reduce.
+## Colors
 
-Focus:
-- Use :focus-visible strictly (never :focus on links, nav tabs, or buttons after mouse clicks). Form inputs, selects, and textareas show a clear 2px solid var(--accent) :focus-visible outline with 2px offset. General interactive controls show a 2px solid :focus-visible outline (--ink on light, --navy-ink on dark navy) with 2px offset.
+The palette pairs high-contrast ink neutrals with deep campus navy landmarks, signal orange primary actions, and five muted WCAG AA (`>= 4.5:1`) category placeholder tints verified in `scripts/contrast.mjs` (`41/41` token pairs).
 
-Icons: lucide-react icons (strokeWidth 1.75, currentColor) for category tiles/cards (40px in Browse empty/sensitive media frames, 20px in compact tiles), empty-state icon tiles, sensitive lock indicators, password visibility toggles, and UI controls, plus the Tag logo mark.
+### Primary
+- **Signal Orange** (`--accent` `#B93E0B`, hover `--accent-hover` `#963108`, ink `--accent-ink` `#FFFFFF`): Primary action buttons, input/textarea/select focus rings, `Tag` brand mark, unread notification pill, and active wizard step numbers.
+- **Deep Campus Navy** (`--navy-900` `#0F1B2D`, `--navy-800` `#16263D`, ink `--navy-ink` `#FFFFFF`, muted `--navy-ink-2` `#C2CDDB`): Directional `160deg`–`175deg` hero bands, split auth brand panels, Admin portal sidebar, public return stats banner, and footer.
 
-Lists, Forms & Browse Grid:
-- Browse displays an equal-height responsive grid (grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)), align-items: stretch, 24px gap, no overflow past 1120px). Inside each flex-column card, the meta and status pin cleanly to the bottom. Each card shows only: 3:2 media frame with overlaid Lost/Found pill, title (17px semibold, max 2 lines), one truncated muted line ("Zone, floor · relative date"), and a small "Matched" or "Claim pending" label when active. Type filter tabs order All | Lost | Found, and Campus location options group Indoor buildings separately from Gates & grounds. Reference code, color/brand, custody, category name, and the detailed sensitive-items note live on the item detail page.
-- Report lost / found pages use a single focused column (max 760px) with a collapsible "How it works" bar and a 3-step form ("1 What · 2 Where & when · 3 Photo & submit"): Step 1 uses icon category tiles (same icons/tints as Browse cards), title/description with live character counters, and optional Color/Brand side by side; Step 2 uses a searchable grouped location dropdown, quick date buttons (Today, Yesterday, Pick a date), and Found-only custody cards + hidden verification detail; Step 3 uses drag-and-drop photo upload, an editable summary, and sticky mobile Back/Next/Submit actions. Security desk hours show on Step 2 (Found) and Step 3.
-- Compact lists on Home and Student portal use clickable rows (56px icon/photo tile on the left, text on the right, 1px var(--card-border) dividers).
+### Semantic & Category Tints
+- **Lost & Found Chips**: Solid `--accent` (`#B93E0B`) + white text on Lost browse card overlays (`5.59:1`), `--found` (`#1E6B47`) + white text on Found browse card overlays (`6.46:1`), and soft tint pills (`--lost` on `--lost-tint` `#F9E5E3`, `--found` on `--found-tint` `#E2F0E9`) inline in tables and detail facts.
+- **Lifecycle Statuses**: Small `6px` dot + label using `--found` (`#1E6B47`), `--matched` (`#1F4E8C`), `--pending` (`#8A5A00`), `--returned` (`#4A5561`), and `--lost` (`#A1271B`).
+- **Category Icon Tints**: `--tint-slate` (`#E7EAED` / `#3D4852`) for sensitive items, `--tint-blue` (`#E5EDF6` / `#1F4E8C`), `--tint-teal` (`#E2F0EE` / `#175C54`), `--tint-amber` (`#F5ECD9` / `#7A4F00`), and `--tint-sage` (`#E6EFE9` / `#1E6B47`).
 
-Auth Pages (Login, Admin Login & Register):
-- Two-column split panel on desktop (single column on mobile): left side is a navy --navy-900 / --navy-800 MapBackdrop panel; right side is the white form card with 48px inputs, clear accent focus rings, and a password show/hide toggle.
+### Neutral
+- **Canvas** (`--bg` `#F3F5F7`): Page background with static fixed 4.5% navy SVG contour pattern.
+- **Surfaces & Borders**: White elevated panels (`--card-surface` `#FFFFFF`), recessed wells (`--surface` `#F6F7F7`), hover tint (`--surface-hover` `#E6E9EC`), subtle card borders (`--card-border` `#DDE1E5`), control borders (`--rule` `#C6CCD1`), primary ink (`--ink` `#15202B`), and secondary ink (`--ink-2` `#4A5561`).
 
-Locations: always written as "Zone label, floor label", e.g. "Library, 3rd floor" or "Front gate". When the zone is "other", show the location detail text instead of "Other".
+## Typography
 
-Images: fixed 3:2 frames on Browse cards (4:3 on detail gallery) with object-fit cover, explicit width and height, loading="lazy". On Browse cards, missing photos show a 40px category icon on its soft category tint overlaid with faint contour lines from MapBackdrop, and sensitive items show their category icon on soft grey (--tint-slate) paired with a small corner "Photo hidden" lock badge. On detail pages, sensitive items show a placeholder with "Photo hidden to protect the owner".
+**Display Font:** `Bricolage Grotesque` (`600`, `700` via `@fontsource/bricolage-grotesque`)
+**Body Font:** `Public Sans` (`400`, `600`, `700` via `@fontsource/public-sans`)
+**Code / RefCode Font:** `IBM Plex Mono` (`500` via `@fontsource/ibm-plex-mono`)
 
-Loading & Empty States: every data view has a skeleton that mirrors its real layout (ItemCardSkeleton for Browse, ItemRowSkeleton, ItemDetailSkeleton, MatchListSkeleton, ClaimSkeleton, TableSkeleton). Flat blocks in #DCE0E3, slow opacity pulse, no gradient shimmer. Error state: one plain sentence and a "Try again" button. Empty state: white card with icon tile, one plain sentence, and a primary action button.
+### Hierarchy
+- **Display `h1`**: `48px` desktop (`34px` at `<= 640px`), `700`, `1.15` line-height, `-0.02em` letter-spacing.
+- **Headline `h2`**: `28px`, `700`, `1.15`, `-0.015em` (`--text-xl`; used as top title inside the dense Admin workspace).
+- **Title `h3`**: `21px`, `700`, `1.15`, `-0.01em`.
+- **Body**: `17px`, `400`, `1.5` line-height, `68ch` measure cap in prose (`15px` `--text-sm` for dense controls/tables, `13px` `--text-xs` for metadata and dates).
+- **Mono**: Strictly reference codes (`CL-YYYY-NNNN`), USN identifiers, unread counts, and Admin numeric summaries — never prose dates.
 
-Copy: short, plain, specific to the Atria campus. Write like a helpful notice on a board.
+## Layout
 
-BANNED (check before finishing any page):
-- harsh gradients; radial glowing orbs; dot grids; liquid glass, blur or frosted effects
-- sparkle icons; emojis anywhere (UI, code comments, console logs)
-- pure #FFFFFF full-page backgrounds (only elevated cards/panels use --card-surface #FFFFFF on top of contoured --bg #F3F5F7); beige or cream backgrounds; purple, violet, indigo; neon colors; rainbow coloring (more than one accent); unsemantic pastel fills
-- hard zero-blur block shadows (e.g. 4px 4px 0); colored left-border stripes
-- three promotional feature cards in a row; bento grids; terminal windows; pricing tiers; fake testimonials or invented numbers
-- Inter, Geist, Space Grotesk, or system-ui as the visible display or body font
-- em dashes in any UI text; "It's not X, it's Y" phrasing; small all-caps labels above headings; a headline with one word in italic or a different color; exclamation-mark marketing copy
-- checkmark bullet lists; animated arrows
+- **Max container width**: `1120px` (`--max-width`) centered across public and student pages, with overlapping primary white panels pulled `-48px` (`--space-7`) over the bottom of each navy `PageHero` band and a `96px` soft vertical navy fade (`rgba(15, 27, 45, 0.06)` to transparent).
+- **Spacing scale**: `4`, `8`, `12`, `16`, `24`, `32`, `48`, `64` px (`--space-1`..`--space-8`).
+- **Browse responsive adaptation**: Desktop and tablet (`> 640px`) display an equal-height card grid (`repeat(auto-fill, minmax(min(300px, 100%), 1fr))`, `24px` gap). Below `640px`, Browse switches automatically to compact single-screen `ItemRow` lists inside a white card panel.
+- **Admin workspace**: Sticky `248px` left navy sidebar paired with a fluid full-width workspace (`padding: 24px 32px 48px`) and single-row desktop toolbars.
+
+## Elevation & Depth
+
+Surfaces sit cleanly in three tiers: the patterned `#F3F5F7` canvas, soft-shadowed `#FFFFFF` primary panels/cards, and `#F6F7F7` recessed inner wells. Native `<dialog>` drawers and modals use `rgba(15, 27, 45, 0.48)` backdrops with zero blur or glassmorphism.
+
+### Shadow Vocabulary
+- **`--shadow-card`**: `0 1px 2px rgba(15, 27, 45, 0.06), 0 4px 12px rgba(15, 27, 45, 0.04)`
+- **`--shadow-card-hover`**: `0 4px 10px rgba(15, 27, 45, 0.08), 0 12px 24px rgba(15, 27, 45, 0.06)`
+
+## Shapes
+
+- **Cards, floating panels, and 3:2 card photo frames**: `12px` (`--radius-lg`).
+- **Inputs, selects, buttons, filter chips, category tiles, and compact rows**: `10px` (`--radius-md`).
+- **Status pills, small badges, and overflow buttons**: `6px` (`--radius-sm`).
+
+## Components
+
+### Buttons
+- **Shape**: `10px` radius (`--radius-md`), `48px` min-height (`36px` `.sm` desktop, `44px` mobile), `150ms ease` transitions.
+- **Variants**: `.primary` (`#B93E0B` fill, `#FFFFFF` text), `.secondary` (`#FFFFFF` fill, `1px solid #C6CCD1`), `.ghost` (transparent, `1px solid #C6CCD1`), `.danger` (transparent, `1px solid #A1271B` text/border).
+
+### Cards (`ItemCard`) & Compact Rows (`ItemRow`)
+- **Card media**: Items with photos show a full `3:2` cropped `object-fit: cover` frame; items without photos show a compact `76px` soft-tinted category icon band overlaid with faint static contours so no large empty square wastes vertical space.
+- **Privacy enforcement**: When `item.detailsHidden` is `true` (sensitive items viewed by strangers), photos, description, color, and brand are omitted and replaced with `"Details hidden for security. Claim with proof of ownership at the Security desk."`, and reporter names shorten to `"First L."`.
+- **Consistency**: Every card displays its `StatusLabel` (including `Open`) and pins the truncated `"Zone, floor · relative date"` + status baseline cleanly to the card bottom, rendering immediately with no staggered reveal.
+
+### Navigation (`Header`)
+- Transitions over `150ms` from transparent white-text over hero bands to solid `#FFFFFF` with `1px` bottom border after `8px` scroll.
+- Left cluster: `CampusLost` logo + `40px` links (`Browse`, `My reports` when signed in, `Admin` for admins) with subtle active bottom underline.
+- Right cluster: `40px` notification bell popover (60s visibility-aware unread polling), single orange `Report item` dropdown (`I lost something` / `I found something`), and `40px` initials avatar menu (or plain `Log in` link when signed out). Below `768px`, shows logo, bell, and menu drawer toggle.
+
+### Report Form (`ItemForm`)
+- Focused `760px` card with collapsible `"How it works"` bar and 3 validated steps (`1 What · 2 Where & when · 3 Photo & submit`), live character counters instead of `"max N characters"` copy, `(optional)` markers only on optional fields, icon tile category grid, searchable grouped campus location combobox, quick date presets (`Today`, `Yesterday`, `Pick a date`), drag-and-drop `ImagePicker` (create mode), and sticky mobile footer actions.
+- Reuse mode supports `/items/:id/edit` with locked report type and read-only existing photos.
+
+### Motion & Backdrop (`MapBackdrop`)
+- Hero and auth panels feature slow-drifting topographic SVG contour layers (`48s` / `56s` `translate3d`, alternate) and subtle orange map pin pulses positioned away from the header logo; disabled globally under `prefers-reduced-motion: reduce`.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** keep `scripts/contrast.mjs` passing across every foreground/background token pair (`>= 4.5:1`).
+- **Do** preserve `:focus-visible` outlines (`2px solid --accent` on form fields, `--ink` on light controls, `--navy-ink` on navy controls) and `:focus:not(:focus-visible) { outline: none }`.
+- **Do** format locations consistently via `MetaContext.formatLocation` (`"Zone label, floor label"` or location detail when `other`).
+
+### Don't:
+- **Don't** add gradients outside the documented `--navy-900` -> `--navy-800` directional hero/panel/sidebar/stats surfaces, and never use radial gradients or `backdrop-filter` glass blur.
+- **Don't** add em dashes, emojis, exclamation-mark marketing copy, banned font stacks (`Inter`, `Space Grotesk`, `Geist`, `system-ui`), or staggered card reveal animations.

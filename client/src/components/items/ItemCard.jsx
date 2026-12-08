@@ -7,23 +7,21 @@ import { StatusLabel } from '../ui/StatusLabel.jsx';
 import { CategoryIcon, getCategoryTint } from './categoryVisuals.jsx';
 import styles from './ItemCard.module.css';
 
-export function ItemCard({ item, index = 0 }) {
+export function ItemCard({ item }) {
   const { formatLocation } = useMeta();
   const sensitive = Boolean(item.isSensitive || item.imagesHidden || item.detailsHidden);
   const photo = !sensitive ? item.images?.[0] : null;
   const tint = getCategoryTint(item.category, sensitive);
   const locationText = formatLocation(item);
   const metaText = `${locationText} · ${formatRelativeDays(item.date)}`;
-  const showStatus = item.status === 'matched' || item.status === 'claim-pending';
-  const shouldAnimate = index < 12;
 
   return (
-    <Link
-      to={`/items/${item._id}`}
-      className={`${styles.card} ${shouldAnimate ? styles.cardAnimated : ''}`}
-      style={shouldAnimate ? { '--stagger-delay': `${index * 40}ms` } : undefined}
-    >
-      <div className={`${styles.media} ${!photo ? styles[`tint_${tint}`] : ''}`}>
+    <Link to={`/items/${item._id}`} className={styles.card}>
+      <div
+        className={`${styles.media} ${photo ? styles.mediaPhoto : styles.mediaBand} ${
+          !photo ? styles[`tint_${tint}`] : ''
+        }`}
+      >
         {photo ? (
           <img
             src={photo.path}
@@ -37,7 +35,7 @@ export function ItemCard({ item, index = 0 }) {
           <>
             <MapBackdrop variant="card" animated={false} showPins={false} />
             <div className={styles.iconWrap}>
-              <CategoryIcon category={item.category} size={40} />
+              <CategoryIcon category={item.category} size={28} />
             </div>
           </>
         )}
@@ -60,11 +58,9 @@ export function ItemCard({ item, index = 0 }) {
           <p className={styles.meta} title={metaText}>
             {metaText}
           </p>
-          {showStatus && (
-            <div className={styles.statusRow}>
-              <StatusLabel status={item.status} />
-            </div>
-          )}
+          <div className={styles.statusRow}>
+            <StatusLabel status={item.status} />
+          </div>
         </div>
       </div>
     </Link>

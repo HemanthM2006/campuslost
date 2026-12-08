@@ -3,8 +3,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { listItems } from '../api/items.js';
 import { ItemCard } from '../components/items/ItemCard.jsx';
+import { ItemList } from '../components/items/ItemList.jsx';
 import { PageHero } from '../components/layout/PageHero.jsx';
 import { ItemCardSkeleton } from '../components/skeletons/ItemCardSkeleton.jsx';
+import { ItemRowSkeleton } from '../components/skeletons/ItemRowSkeleton.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import { DateField } from '../components/ui/DateField.jsx';
 import { EmptyState } from '../components/ui/EmptyState.jsx';
@@ -439,7 +441,14 @@ export function Browse() {
           </p>
 
           {loading && !data ? (
-            <ItemCardSkeleton count={12} />
+            <>
+              <div className={styles.desktopSkeletons}>
+                <ItemCardSkeleton count={12} />
+              </div>
+              <div className={styles.mobileListCard}>
+                <ItemRowSkeleton count={6} />
+              </div>
+            </>
           ) : error ? (
             <ErrorState
               message={`Could not load reports. Try again or visit ${desk?.name || 'the Security desk, Admin building'} (${desk?.hours || 'Mon-Sat, 9:00-17:00'}).`}
@@ -475,9 +484,13 @@ export function Browse() {
           ) : (
             <>
               <div className={`${styles.grid} ${loading ? styles.gridUpdating : ''}`}>
-                {items.map((item, idx) => (
-                  <ItemCard key={item._id} item={item} index={idx} />
+                {items.map((item) => (
+                  <ItemCard key={item._id} item={item} />
                 ))}
+              </div>
+
+              <div className={`${styles.mobileListCard} ${loading ? styles.gridUpdating : ''}`}>
+                <ItemList items={items} />
               </div>
 
               <Pagination page={page} pages={pages} onPageChange={handlePageChange} />

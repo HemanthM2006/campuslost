@@ -297,6 +297,10 @@
   opacity: 0.6;
 }
 
+.mobileListCard {
+  display: none;
+}
+
 .bottomCard {
   margin-top: var(--space-3);
   padding: var(--space-4) var(--space-5);
@@ -333,6 +337,20 @@
   .container {
     padding: 0 var(--space-4) var(--space-5);
     gap: var(--space-5);
+  }
+
+  .grid,
+  .desktopSkeletons {
+    display: none;
+  }
+
+  .mobileListCard {
+    display: block;
+    padding: var(--space-3);
+    background-color: var(--card-surface);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
   }
 
   .floatingPanel {

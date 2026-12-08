@@ -1662,7 +1662,7 @@ export function Admin() {
                           <strong>{formatAuditActionLabel(log.action)}</strong>
                         </td>
                         <td>{log.targetLabel || log.targetType}</td>
-                        <td className={styles.mutedText}>{formatAuditMetaDetail(log) || '—'}</td>
+                        <td className={styles.mutedText}>{formatAuditMetaDetail(log) || 'None'}</td>
                       </tr>
                     ))}
                   </tbody>
