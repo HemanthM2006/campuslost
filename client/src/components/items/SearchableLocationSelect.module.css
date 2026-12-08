@@ -1,0 +1,202 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.anchor {
+  position: relative;
+}
+
+.trigger {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  background-color: var(--card-surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.trigger:hover {
+  border-color: var(--ink-2);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-color: var(--accent);
+}
+
+.triggerError {
+  border-color: var(--lost);
+}
+
+.triggerPlaceholder .triggerText {
+  color: var(--ink-2);
+}
+
+.pinIcon {
+  color: var(--ink-2);
+  flex-shrink: 0;
+}
+
+.triggerText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  color: var(--ink-2);
+  flex-shrink: 0;
+  transition: transform var(--transition-fast);
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  background-color: var(--card-surface);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card-hover);
+  overflow: hidden;
+}
+
+.searchBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--card-border);
+  background-color: var(--surface);
+  transition: box-shadow var(--transition-fast);
+}
+
+.searchBar:focus-within {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.searchIcon {
+  color: var(--ink-2);
+  flex-shrink: 0;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+.searchInput::placeholder {
+  color: var(--ink-2);
+}
+
+.searchInput:focus {
+  outline: none;
+}
+
+.clearBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.clearBtn:hover {
+  background-color: var(--surface-hover);
+  color: var(--ink);
+}
+
+.list {
+  max-height: 264px;
+  overflow-y: auto;
+  padding: var(--space-1);
+}
+
+.groupLabel {
+  padding: var(--space-2) var(--space-3) 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.option {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.optionActive {
+  background-color: var(--surface-hover);
+}
+
+.optionSelected {
+  font-weight: 600;
+}
+
+.optionLabel {
+  min-width: 0;
+}
+
+.checkIcon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.empty {
+  padding: var(--space-4);
+  text-align: center;
+  font-size: var(--text-xs);
+  color: var(--ink-2);
+}
+
+.error {
+  font-size: var(--text-xs);
+  color: var(--lost);
+  font-weight: 600;
+}

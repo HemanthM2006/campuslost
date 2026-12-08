@@ -1,0 +1,31 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 680px;
+  padding: var(--space-6);
+  background-color: var(--card-surface);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+@media (max-width: 640px) {
+  .form {
+    padding: var(--space-4);
+  }
+}
+
+.bannerError {
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--lost-tint);
+  border: 1px solid var(--lost);
+  border-radius: var(--radius-md);
+  color: var(--lost);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.actions {
+  padding-top: var(--space-2);
+}

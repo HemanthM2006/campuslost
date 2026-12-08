@@ -1,0 +1,62 @@
+.loading {
+  max-width: var(--max-width);
+  margin: var(--space-7) auto;
+  padding: 0 var(--space-5);
+}
+
+.deniedShell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.deniedMain {
+  flex: 1;
+}
+
+.deniedWrap {
+  max-width: var(--max-width);
+  margin: calc(var(--space-7) * -1) auto 0;
+  padding: 0 var(--space-5) var(--space-6);
+  position: relative;
+  z-index: 2;
+}
+
+.deniedCard {
+  max-width: 620px;
+  padding: var(--space-6);
+  background-color: var(--card-surface);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.deniedIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  background-color: var(--lost-tint);
+  color: var(--lost);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.deniedTitle {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.deniedBody {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.deniedActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

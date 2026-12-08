@@ -1,0 +1,39 @@
+.box {
+  padding: var(--space-6);
+  background-color: var(--card-surface);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.embedded {
+  padding: var(--space-5);
+  background-color: var(--surface);
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.iconTile {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background-color: var(--tile-bg);
+  color: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.message {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}

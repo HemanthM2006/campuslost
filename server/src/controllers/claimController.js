@@ -1,0 +1,414 @@
+import { Claim } from '../models/Claim.js';
+import { Item } from '../models/Item.js';
+import { Match } from '../models/Match.js';
+import { AppError } from '../middleware/errorHandler.js';
+import { createNotification, notifyMany } from '../services/notify.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { recordAudit } from '../utils/audit.js';
+import { serializeItem } from '../utils/serialize.js';
+
+async function refreshItemStatusAfterClaimRemoved(item) {
+  const activeCount = await Claim.countDocuments({
+    item: item._id,
+    status: { $in: ['pending', 'approved'] },
+  });
+  if (activeCount > 0) return;
+
+  const hasMatch = await Match.exists({
+    foundItem: item._id,
+    status: { $ne: 'dismissed' },
+  });
+  item.status = hasMatch ? 'matched' : 'open';
+  await item.save();
+}
+
+export const createClaim = asyncHandler(async (req, res, next) => {
+  const itemId = req.body.item || req.body.itemId;
+  const lostItemId = req.body.lostItem || req.body.lostItemId || null;
+  const { answers } = req.body;
+
+  const item = await Item.findById(itemId);
+  if (!item) {
+    return next(new AppError('Found item not found', 404));
+  }
+
+  if (item.type !== 'found') {
+    return next(new AppError('Only found items can be claimed', 400));
+  }
+
+  if (item.reporter.toString() === req.user._id.toString()) {
+    return next(new AppError('You cannot claim an item you reported', 400));
+  }
+
+  if (!['open', 'matched', 'claim-pending'].includes(item.status)) {
+    return next(new AppError('This item is no longer available for claims', 400));
+  }
+
+  const approvedExists = await Claim.exists({ item: item._id, status: 'approved' });
+  if (approvedExists) {
+    return next(new AppError('A claim has already been approved for this item', 409));
+  }
+
+  const duplicate = await Claim.findOne({
+    item: item._id,
+    claimant: req.user._id,
+    status: { $in: ['pending', 'approved'] },
+  });
+  if (duplicate) {
+    return next(new AppError('You already have an active claim on this item', 409));
+  }
+
+  let validLostItemId = null;
+  if (lostItemId) {
+    const lostItem = await Item.findById(lostItemId);
+    if (!lostItem) {
+      return next(new AppError('Linked lost item not found', 404));
+    }
+    if (lostItem.type !== 'lost' || lostItem.reporter.toString() !== req.user._id.toString()) {
+      return next(new AppError('Invalid linked lost item', 400));
+    }
+    validLostItemId = lostItem._id;
+  }
+
+  const claim = await Claim.create({
+    item: item._id,
+    lostItem: validLostItemId,
+    claimant: req.user._id,
+    answers: {
+      identifyingDetails: answers.identifyingDetails.trim(),
+      whereLost: answers.whereLost.trim(),
+      whenLost: answers.whenLost.trim(),
+    },
+  });
+
+  if (item.status !== 'claim-pending') {
+    item.status = 'claim-pending';
+    await item.save();
+  }
+
+  if (validLostItemId) {
+    await Match.updateOne(
+      { lostItem: validLostItemId, foundItem: item._id },
+      { $set: { status: 'claimed' } }
+    );
+  }
+
+  await createNotification({
+    user: item.reporter,
+    kind: 'claim',
+    text: `${req.user.name} submitted a claim for "${item.title}".`,
+    link: `/claims/${claim._id}`,
+  });
+
+  return res.status(201).json({ claim });
+});
+
+export const getMyClaims = asyncHandler(async (req, res) => {
+  const docs = await Claim.find({ claimant: req.user._id })
+    .populate({ path: 'item', populate: { path: 'reporter', select: 'name role' } })
+    .populate('lostItem', 'title refCode status')
+    .populate('claimant', 'name role')
+    .populate('reviewedBy', 'name role')
+    .sort({ createdAt: -1 });
+
+  const claims = docs.map((doc) => {
+    const obj = doc.toObject();
+    obj.item = serializeItem(doc.item, req.user);
+    return obj;
+  });
+
+  return res.json({ claims });
+});
+
+export const getIncomingClaims = asyncHandler(async (req, res) => {
+  const myFoundItems = await Item.find({
+    reporter: req.user._id,
+    type: 'found',
+  }).select('_id');
+
+  const ids = myFoundItems.map((i) => i._id);
+  if (ids.length === 0) {
+    return res.json({ claims: [] });
+  }
+
+  const docs = await Claim.find({ item: { $in: ids } })
+    .populate({
+      path: 'item',
+      select: '+hiddenDetail',
+      populate: { path: 'reporter', select: 'name role' },
+    })
+    .populate('lostItem', 'title refCode status')
+    .populate('claimant', 'name role')
+    .populate('reviewedBy', 'name role')
+    .sort({ createdAt: -1 });
+
+  const claims = docs.map((doc) => {
+    const obj = doc.toObject();
+    obj.item = serializeItem(doc.item, req.user, { includeHiddenDetail: true });
+    return obj;
+  });
+
+  return res.json({ claims });
+});
+
+export const getClaim = asyncHandler(async (req, res, next) => {
+  const doc = await Claim.findById(req.params.id)
+    .populate({
+      path: 'item',
+      select: '+hiddenDetail',
+      populate: { path: 'reporter', select: 'name role' },
+    })
+    .populate('lostItem', 'title refCode status')
+    .populate('claimant', 'name role')
+    .populate('reviewedBy', 'name role')
+    .populate('messages.sender', 'name role');
+
+  if (!doc) {
+    return next(new AppError('Claim not found', 404));
+  }
+
+  const userId = req.user._id.toString();
+  const isClaimant = doc.claimant._id.toString() === userId;
+  const isFinder = doc.item?.reporter?._id.toString() === userId;
+  const isAdmin = req.user.role === 'admin';
+
+  if (!isClaimant && !isFinder && !isAdmin) {
+    return next(new AppError('Not authorized to view this claim', 403));
+  }
+
+  const claim = doc.toObject();
+  claim.item = serializeItem(doc.item, req.user, { includeHiddenDetail: true });
+  return res.json({ claim });
+});
+
+export const addClaimMessage = asyncHandler(async (req, res, next) => {
+  const claim = await Claim.findById(req.params.id).populate('item', 'title reporter');
+  if (!claim) {
+    return next(new AppError('Claim not found', 404));
+  }
+
+  const userId = req.user._id.toString();
+  const isClaimant = claim.claimant.toString() === userId;
+  const isFinder = claim.item.reporter.toString() === userId;
+  const isAdmin = req.user.role === 'admin';
+
+  if (!isClaimant && !isFinder && !isAdmin) {
+    return next(new AppError('Not authorized to message on this claim', 403));
+  }
+
+  if (!['pending', 'approved'].includes(claim.status)) {
+    return next(new AppError('Cannot send messages on a closed claim', 400));
+  }
+
+  claim.messages.push({
+    sender: req.user._id,
+    body: req.body.body.trim(),
+    createdAt: new Date(),
+  });
+  await claim.save();
+
+  const recipients = [];
+  if (!isClaimant) {
+    recipients.push({
+      user: claim.claimant,
+      kind: 'message',
+      text: `New message on your claim for "${claim.item.title}".`,
+      link: `/claims/${claim._id}`,
+    });
+  }
+  if (!isFinder) {
+    recipients.push({
+      user: claim.item.reporter,
+      kind: 'message',
+      text: `New message from claimant on "${claim.item.title}".`,
+      link: `/claims/${claim._id}`,
+    });
+  }
+  await notifyMany(recipients);
+
+  const populated = await Claim.findById(claim._id)
+    .populate('messages.sender', 'name role');
+
+  return res.status(201).json({ messages: populated.messages });
+});
+
+export const decideClaim = asyncHandler(async (req, res, next) => {
+  const { decision, note = '' } = req.body;
+  const claim = await Claim.findById(req.params.id).populate('item');
+
+  if (!claim) {
+    return next(new AppError('Claim not found', 404));
+  }
+
+  if (claim.status !== 'pending') {
+    return next(new AppError('Only pending claims can be decided', 400));
+  }
+
+  const item = claim.item;
+  const isAdmin = req.user.role === 'admin';
+  const isFinder = item.reporter.toString() === req.user._id.toString();
+  const adminOnly = item.isSensitive || item.heldAt === 'at-desk';
+
+  if (adminOnly && !isAdmin) {
+    return next(
+      new AppError('Only an admin can decide claims for sensitive or desk-held items', 403)
+    );
+  }
+  if (!adminOnly && !isFinder && !isAdmin) {
+    return next(new AppError('Not authorized to decide this claim', 403));
+  }
+
+  if (decision === 'reject' && !String(note || '').trim()) {
+    return next(
+      new AppError('Enter a reason for rejecting this claim', 400, {
+        note: 'A rejection reason is required so the student knows why.',
+      })
+    );
+  }
+
+  if (decision === 'approve') {
+    const otherApproved = await Claim.exists({
+      item: item._id,
+      _id: { $ne: claim._id },
+      status: 'approved',
+    });
+    if (otherApproved) {
+      return next(new AppError('Another claim is already approved for this item', 409));
+    }
+
+    claim.status = 'approved';
+    claim.reviewedBy = req.user._id;
+    claim.reviewNote = note.trim();
+    await claim.save();
+
+    await createNotification({
+      user: claim.claimant,
+      kind: 'decision',
+      text: `Your claim for "${item.title}" was approved.`,
+      link: `/claims/${claim._id}`,
+    });
+  } else {
+    claim.status = 'rejected';
+    claim.reviewedBy = req.user._id;
+    claim.reviewNote = note.trim();
+    await claim.save();
+
+    await refreshItemStatusAfterClaimRemoved(item);
+
+    await createNotification({
+      user: claim.claimant,
+      kind: 'decision',
+      text: `Your claim for "${item.title}" was rejected: ${claim.reviewNote}`,
+      link: `/claims/${claim._id}`,
+    });
+  }
+
+  await recordAudit({
+    actor: req.user._id,
+    action: decision === 'approve' ? 'claim.approve' : 'claim.reject',
+    targetType: 'Claim',
+    targetId: claim._id,
+    meta: { itemId: item._id, note: claim.reviewNote },
+  });
+
+  return res.json({ claim });
+});
+
+export const completeClaim = asyncHandler(async (req, res, next) => {
+  const claim = await Claim.findById(req.params.id).populate('item');
+  if (!claim) {
+    return next(new AppError('Claim not found', 404));
+  }
+
+  const item = claim.item;
+  const isAdmin = req.user.role === 'admin';
+  const isFinder = item.reporter.toString() === req.user._id.toString();
+
+  if (!isFinder && !isAdmin) {
+    return next(new AppError('Only the finder or an admin can complete this claim', 403));
+  }
+
+  if (claim.status !== 'approved') {
+    return next(new AppError('Claim must be approved before completion', 400));
+  }
+
+  claim.status = 'completed';
+  await claim.save();
+
+  item.status = 'returned';
+  await item.save();
+
+  if (claim.lostItem) {
+    await Item.updateOne(
+      { _id: claim.lostItem, status: { $ne: 'returned' } },
+      { $set: { status: 'returned' } }
+    );
+  }
+
+  const otherPending = await Claim.find({
+    item: item._id,
+    _id: { $ne: claim._id },
+    status: 'pending',
+  });
+
+  if (otherPending.length > 0) {
+    await Claim.updateMany(
+      { _id: { $in: otherPending.map((c) => c._id) } },
+      {
+        $set: {
+          status: 'rejected',
+          reviewedBy: req.user._id,
+          reviewNote: 'Item was returned to another claimant',
+        },
+      }
+    );
+
+    await notifyMany(
+      otherPending.map((c) => ({
+        user: c.claimant,
+        kind: 'decision',
+        text: `Your claim for "${item.title}" was closed because the item was returned to another claimant.`,
+        link: `/claims/${c._id}`,
+      }))
+    );
+  }
+
+  await createNotification({
+    user: claim.claimant,
+    kind: 'decision',
+    text: `Handover complete: "${item.title}" is now marked returned.`,
+    link: `/claims/${claim._id}`,
+  });
+
+  await recordAudit({
+    actor: req.user._id,
+    action: 'claim.complete',
+    targetType: 'Claim',
+    targetId: claim._id,
+    meta: { itemId: item._id, lostItemId: claim.lostItem },
+  });
+
+  return res.json({ claim });
+});
+
+export const withdrawClaim = asyncHandler(async (req, res, next) => {
+  const claim = await Claim.findById(req.params.id).populate('item');
+  if (!claim) {
+    return next(new AppError('Claim not found', 404));
+  }
+
+  if (claim.claimant.toString() !== req.user._id.toString()) {
+    return next(new AppError('Only the claimant can withdraw this claim', 403));
+  }
+
+  if (!['pending', 'approved'].includes(claim.status)) {
+    return next(new AppError('Only pending or approved claims can be withdrawn', 400));
+  }
+
+  claim.status = 'withdrawn';
+  await claim.save();
+
+  await refreshItemStatusAfterClaimRemoved(claim.item);
+
+  return res.json({ claim });
+});

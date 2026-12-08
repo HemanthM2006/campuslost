@@ -1,0 +1,128 @@
+.footer {
+  background-color: var(--navy-900);
+  color: var(--navy-ink);
+  margin-top: var(--space-8);
+}
+
+.inner {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: var(--space-7) var(--space-5) var(--space-5);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: var(--space-6);
+  padding-bottom: var(--space-6);
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.logoMark {
+  color: var(--accent);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-lg);
+  color: var(--navy-ink);
+  letter-spacing: -0.02em;
+}
+
+.blurb {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--navy-ink-2);
+  max-width: 34ch;
+  line-height: 1.55;
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--navy-ink);
+  letter-spacing: 0;
+}
+
+.linkList,
+.deskInfo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.link {
+  width: fit-content;
+  font-size: var(--text-sm);
+  color: var(--navy-ink-2);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.link:hover {
+  color: var(--navy-ink);
+  text-decoration: underline;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--navy-ink);
+  outline-offset: 2px;
+}
+
+.deskLine {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--navy-ink-2);
+}
+
+.bottom {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--navy-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--navy-ink-2);
+}
+
+.year {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  .columns {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .col:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .inner {
+    padding: var(--space-6) var(--space-4) var(--space-4);
+  }
+
+  .columns {
+    grid-template-columns: 1fr;
+    gap: var(--space-5);
+  }
+}

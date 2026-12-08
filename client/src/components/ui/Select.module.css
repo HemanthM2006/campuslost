@@ -1,0 +1,54 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.required {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.helper {
+  font-size: var(--text-xs);
+  color: var(--ink-2);
+}
+
+.select {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px var(--space-3);
+  background-color: var(--card-surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.select:hover {
+  border-color: var(--ink-2);
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-color: var(--accent);
+}
+
+.controlError {
+  border-color: var(--lost);
+}
+
+.error {
+  font-size: var(--text-xs);
+  color: var(--lost);
+  font-weight: 600;
+}

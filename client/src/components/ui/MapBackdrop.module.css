@@ -1,0 +1,94 @@
+.root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.hero,
+.panel,
+.sidebar {
+  color: var(--navy-ink);
+}
+
+.card {
+  color: currentColor;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.layerA {
+  animation: map-drift-a 48s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.layerB {
+  animation: map-drift-b 56s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.pinDot {
+  fill: var(--accent);
+  opacity: 0.92;
+}
+
+.pinPulse {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pin-pulse 3.8s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes map-drift-a {
+  0% {
+    transform: translate3d(-14px, -5px, 0);
+  }
+  100% {
+    transform: translate3d(16px, 8px, 0);
+  }
+}
+
+@keyframes map-drift-b {
+  0% {
+    transform: translate3d(12px, 6px, 0);
+  }
+  100% {
+    transform: translate3d(-12px, -6px, 0);
+  }
+}
+
+@keyframes pin-pulse {
+  0% {
+    transform: scale(0.65);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layerA,
+  .layerB,
+  .pinPulse {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .pinPulse {
+    opacity: 0.35;
+  }
+}

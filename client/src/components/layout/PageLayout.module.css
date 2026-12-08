@@ -1,0 +1,24 @@
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.mainHero {
+  flex: 1;
+  width: 100%;
+}
+
+.mainDefault {
+  flex: 1;
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: calc(var(--header-height) + var(--space-6)) var(--space-5) var(--space-6);
+}
+
+@media (max-width: 640px) {
+  .mainDefault {
+    padding: calc(var(--header-height) + var(--space-5)) var(--space-4) var(--space-5);
+  }
+}

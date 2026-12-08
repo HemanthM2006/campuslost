@@ -1,0 +1,122 @@
+.page {
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--max-width);
+  margin: calc(var(--space-7) * -1) auto 0;
+  padding: 0 var(--space-5) var(--space-7);
+  position: relative;
+  z-index: 2;
+}
+
+.shell {
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.howBar {
+  background-color: var(--card-surface);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.howToggle {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.howToggle:hover {
+  background-color: var(--surface);
+}
+
+.howToggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.howLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.howIcon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.howChevron {
+  color: var(--ink-2);
+  flex-shrink: 0;
+  transition: transform var(--transition-fast);
+}
+
+.howChevronOpen {
+  transform: rotate(180deg);
+}
+
+.howPanel {
+  padding: 0 var(--space-4) var(--space-4);
+  border-top: 1px solid var(--card-border);
+}
+
+.stepList {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.stepItem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+.stepNum {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: var(--bg);
+  border: 1px solid var(--card-border);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  .container {
+    padding: 0 var(--space-4) var(--space-5);
+  }
+}

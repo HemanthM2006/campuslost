@@ -1,0 +1,68 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.pill_lost {
+  background-color: var(--lost-tint);
+  color: var(--lost);
+}
+
+.pill_found {
+  background-color: var(--found-tint);
+  color: var(--found);
+}
+
+.pill_lost_solid {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.pill_found_solid {
+  background-color: var(--found);
+  color: var(--accent-ink);
+}
+
+.dotStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
+.lost {
+  color: var(--lost);
+}
+
+.found {
+  color: var(--found);
+}
+
+.matched {
+  color: var(--matched);
+}
+
+.pending {
+  color: var(--pending);
+}
+
+.returned {
+  color: var(--returned);
+}
