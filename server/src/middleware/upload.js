@@ -61,3 +61,16 @@ export async function processUploadedImages(files = [], alts = []) {
 
   return saved;
 }
+
+export async function unlinkUploadedImages(images = []) {
+  for (const img of images) {
+    const rawPath = typeof img === 'string' ? img : img?.path;
+    const base = path.basename(String(rawPath || ''));
+    if (!base) continue;
+    await fs.unlink(path.join(UPLOADS_DIR, base)).catch((err) => {
+      if (err?.code !== 'ENOENT') {
+        console.error('Failed to remove orphaned upload:', err.message);
+      }
+    });
+  }
+}

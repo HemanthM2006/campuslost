@@ -2,9 +2,9 @@ import { Item } from '../models/Item.js';
 import { Claim } from '../models/Claim.js';
 import { getCategory } from '../config/campus.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { processUploadedImages } from '../middleware/upload.js';
+import { processUploadedImages, unlinkUploadedImages } from '../middleware/upload.js';
 import { findMatchesFor } from '../services/matchService.js';
-import { createNotification } from '../services/notify.js';
+import { createNotification, notifyMany } from '../services/notify.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAudit } from '../utils/audit.js';
 import { generateRefCode } from '../utils/refCode.js';
@@ -32,14 +32,18 @@ export const listItems = asyncHandler(async (req, res) => {
   if (category) filter.category = category;
   if (zone) filter.zone = zone;
 
+  const isAdmin = req.user?.role === 'admin';
   if (status) {
-    const statuses = String(status)
+    const rawStatuses = String(status)
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
-    if (statuses.length > 0) {
-      filter.status = { $in: statuses };
-    }
+    const statuses = isAdmin
+      ? rawStatuses
+      : rawStatuses.filter((s) => DEFAULT_PUBLIC_STATUSES.includes(s));
+    filter.status = {
+      $in: statuses.length > 0 ? statuses : DEFAULT_PUBLIC_STATUSES,
+    };
   } else {
     filter.status = { $in: DEFAULT_PUBLIC_STATUSES };
   }
@@ -173,16 +177,21 @@ export const createItem = asyncHandler(async (req, res) => {
     itemData.heldAt = isSensitive ? 'at-desk' : heldAt || 'with-finder';
   }
 
-  const created = await Item.create(itemData);
-  await findMatchesFor(created);
+  try {
+    const created = await Item.create(itemData);
+    await findMatchesFor(created);
 
-  const fresh = await Item.findById(created._id)
-    .select('+hiddenDetail')
-    .populate('reporter', 'name role');
+    const fresh = await Item.findById(created._id)
+      .select('+hiddenDetail')
+      .populate('reporter', 'name role');
 
-  return res.status(201).json({
-    item: serializeItem(fresh, req.user, { includeHiddenDetail: true }),
-  });
+    return res.status(201).json({
+      item: serializeItem(fresh, req.user, { includeHiddenDetail: true }),
+    });
+  } catch (err) {
+    await unlinkUploadedImages(rawImages);
+    throw err;
+  }
 });
 
 export const updateItem = asyncHandler(async (req, res, next) => {
@@ -266,12 +275,19 @@ export const closeItem = asyncHandler(async (req, res, next) => {
   }
 
   item.status = 'closed';
+  item.approvedClaim = null;
   await item.save();
 
-  const pendingClaims = await Claim.find({ item: item._id, status: 'pending' });
-  if (pendingClaims.length > 0) {
+  const claimsToClose = await Claim.find({
+    item: item._id,
+    status: { $in: ['pending', 'approved'] },
+  });
+  if (claimsToClose.length > 0) {
     await Claim.updateMany(
-      { item: item._id, status: 'pending' },
+      {
+        _id: { $in: claimsToClose.map((c) => c._id) },
+        status: { $in: ['pending', 'approved'] },
+      },
       {
         $set: {
           status: 'rejected',
@@ -280,15 +296,13 @@ export const closeItem = asyncHandler(async (req, res, next) => {
         },
       }
     );
-    await Promise.all(
-      pendingClaims.map((c) =>
-        createNotification({
-          user: c.claimant,
-          kind: 'decision',
-          text: `Your claim on "${item.title}" was closed because the report was closed.`,
-          link: `/claims/${c._id}`,
-        })
-      )
+    await notifyMany(
+      claimsToClose.map((c) => ({
+        user: c.claimant,
+        kind: 'decision',
+        text: `Your claim on "${item.title}" was closed because the report was closed.`,
+        link: `/claims/${c._id}`,
+      }))
     );
   }
 

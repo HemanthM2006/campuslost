@@ -1,3 +1,11 @@
+function formatShortName(name) {
+  const cleaned = String(name || '').trim();
+  if (!cleaned) return '';
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0];
+  return `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`;
+}
+
 export function sanitizeUser(userDoc) {
   if (!userDoc) return null;
   const u = typeof userDoc.toObject === 'function' ? userDoc.toObject() : { ...userDoc };
@@ -38,12 +46,21 @@ export function serializeItem(itemDoc, viewer = null, { includeHiddenDetail = fa
   const isOwner = Boolean(viewerId && reporterId && viewerId === reporterId);
   const isAdmin = Boolean(viewer && viewer.role === 'admin');
 
+  if (!isOwner && !isAdmin && obj.reporter && typeof obj.reporter === 'object' && obj.reporter.name) {
+    obj.reporter.name = formatShortName(obj.reporter.name);
+  }
+
   if (obj.isSensitive && !isOwner && !isAdmin) {
     obj.images = [];
     obj.imagesHidden = true;
+    obj.color = '';
+    obj.brand = '';
+    obj.description = '';
+    obj.detailsHidden = true;
   } else {
     obj.images = Array.isArray(obj.images) ? obj.images : [];
     obj.imagesHidden = false;
+    obj.detailsHidden = false;
   }
 
   if (includeHiddenDetail && (isOwner || isAdmin) && rawHidden !== undefined) {

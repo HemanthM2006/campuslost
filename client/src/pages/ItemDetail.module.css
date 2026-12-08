@@ -102,6 +102,12 @@
   overflow-wrap: anywhere;
 }
 
+.hiddenNotice {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
 .hiddenDetailBox {
   padding: var(--space-4);
   background-color: var(--surface);

@@ -1,7 +1,7 @@
 import { getCategory } from '../config/campus.js';
 import { env } from '../config/env.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { processUploadedImages } from '../middleware/upload.js';
+import { processUploadedImages, unlinkUploadedImages } from '../middleware/upload.js';
 import { AuditLog } from '../models/AuditLog.js';
 import { Claim } from '../models/Claim.js';
 import { Flag } from '../models/Flag.js';
@@ -104,11 +104,14 @@ async function enrichAuditLogs(logs) {
 }
 
 async function closePendingClaimsForItem(item, actorId, note = 'Closed by admin') {
-  const pendingClaims = await Claim.find({ item: item._id, status: 'pending' });
-  if (!pendingClaims.length) return;
+  const activeClaims = await Claim.find({
+    item: item._id,
+    status: { $in: ['pending', 'approved'] },
+  });
+  if (!activeClaims.length) return;
 
   await Claim.updateMany(
-    { _id: { $in: pendingClaims.map((c) => c._id) } },
+    { _id: { $in: activeClaims.map((c) => c._id) }, status: { $in: ['pending', 'approved'] } },
     {
       $set: {
         status: 'rejected',
@@ -119,7 +122,7 @@ async function closePendingClaimsForItem(item, actorId, note = 'Closed by admin'
   );
 
   await notifyMany(
-    pendingClaims.map((c) => ({
+    activeClaims.map((c) => ({
       user: c.claimant,
       kind: 'decision',
       text: `Your claim for "${item.title}" was closed: ${note}.`,
@@ -412,47 +415,52 @@ export const createWalkInItem = asyncHandler(async (req, res) => {
     alt: img.alt || `Photo of ${title.trim()}`,
   }));
 
-  const parsedDate = new Date(date);
-  const refCode = await generateRefCode(parsedDate);
-  const cat = getCategory(category);
-  const isSensitive = Boolean(cat?.sensitive);
+  try {
+    const parsedDate = new Date(date);
+    const refCode = await generateRefCode(parsedDate);
+    const cat = getCategory(category);
+    const isSensitive = Boolean(cat?.sensitive);
 
-  const created = await Item.create({
-    type: 'found',
-    refCode,
-    title: title.trim(),
-    category,
-    description: description.trim(),
-    color: color?.trim() || '',
-    brand: brand?.trim() || '',
-    zone,
-    floor: floor || undefined,
-    locationDetail: locationDetail?.trim() || '',
-    date: parsedDate,
-    images,
-    hiddenDetail: hiddenDetail?.trim() || '',
-    isSensitive,
-    heldAt: 'at-desk',
-    reporter: req.user._id,
-  });
+    const created = await Item.create({
+      type: 'found',
+      refCode,
+      title: title.trim(),
+      category,
+      description: description.trim(),
+      color: color?.trim() || '',
+      brand: brand?.trim() || '',
+      zone,
+      floor: floor || undefined,
+      locationDetail: locationDetail?.trim() || '',
+      date: parsedDate,
+      images,
+      hiddenDetail: hiddenDetail?.trim() || '',
+      isSensitive,
+      heldAt: 'at-desk',
+      reporter: req.user._id,
+    });
 
-  await findMatchesFor(created);
+    await findMatchesFor(created);
 
-  await recordAudit({
-    actor: req.user._id,
-    action: 'item.walkin',
-    targetType: 'Item',
-    targetId: created._id,
-    meta: { refCode: created.refCode, category: created.category },
-  });
+    await recordAudit({
+      actor: req.user._id,
+      action: 'item.walkin',
+      targetType: 'Item',
+      targetId: created._id,
+      meta: { refCode: created.refCode, category: created.category },
+    });
 
-  const fresh = await Item.findById(created._id)
-    .select('+hiddenDetail')
-    .populate('reporter', 'name email role');
+    const fresh = await Item.findById(created._id)
+      .select('+hiddenDetail')
+      .populate('reporter', 'name email role');
 
-  return res.status(201).json({
-    item: serializeItem(fresh, req.user, { includeHiddenDetail: true }),
-  });
+    return res.status(201).json({
+      item: serializeItem(fresh, req.user, { includeHiddenDetail: true }),
+    });
+  } catch (err) {
+    await unlinkUploadedImages(rawImages);
+    throw err;
+  }
 });
 
 export const bulkUpdateItems = asyncHandler(async (req, res, next) => {
@@ -466,7 +474,10 @@ export const bulkUpdateItems = asyncHandler(async (req, res, next) => {
   let auditAction = 'item.bulkClose';
 
   if (action === 'close') {
-    await Item.updateMany({ _id: { $in: items.map((i) => i._id) } }, { $set: { status: 'closed' } });
+    await Item.updateMany(
+      { _id: { $in: items.map((i) => i._id) } },
+      { $set: { status: 'closed', approvedClaim: null } }
+    );
     for (const item of items) {
       await closePendingClaimsForItem(item, req.user._id, 'Report closed by admin');
     }
@@ -496,6 +507,9 @@ export const updateItemStatus = asyncHandler(async (req, res, next) => {
 
   const prevStatus = item.status;
   item.status = req.body.status;
+  if (item.status === 'closed' || item.status === 'returned') {
+    item.approvedClaim = null;
+  }
   await item.save();
 
   if (item.status === 'closed') {
@@ -578,6 +592,7 @@ export const markDeskHandover = asyncHandler(async (req, res, next) => {
   await closePendingClaimsForItem(item, req.user._id, 'Item was handed over at the Security desk');
 
   item.status = 'returned';
+  item.approvedClaim = null;
   item.handover = {
     collectorUsn,
     idVerified: true,

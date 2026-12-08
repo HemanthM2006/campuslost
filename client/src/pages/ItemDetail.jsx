@@ -184,7 +184,13 @@ export function ItemDetail() {
 
               <div className={styles.descBlock}>
                 <h2 className={styles.subHeading}>Description</h2>
-                <p className={styles.desc}>{item.description}</p>
+                {item.detailsHidden ? (
+                  <p className={styles.hiddenNotice}>
+                    Details hidden for security. Claim with proof of ownership at the Security desk.
+                  </p>
+                ) : (
+                  <p className={styles.desc}>{item.description}</p>
+                )}
               </div>
 
               {item.hiddenDetail && (

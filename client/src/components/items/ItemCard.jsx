@@ -9,7 +9,7 @@ import styles from './ItemCard.module.css';
 
 export function ItemCard({ item, index = 0 }) {
   const { formatLocation } = useMeta();
-  const sensitive = Boolean(item.isSensitive || item.imagesHidden);
+  const sensitive = Boolean(item.isSensitive || item.imagesHidden || item.detailsHidden);
   const photo = !sensitive ? item.images?.[0] : null;
   const tint = getCategoryTint(item.category, sensitive);
   const locationText = formatLocation(item);

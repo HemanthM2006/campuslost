@@ -10,7 +10,9 @@ export function ItemRow({ item }) {
   const { categoryLabel, formatLocation } = useMeta();
   const firstImage = item.images?.[0];
   const locationText = formatLocation(item);
-  const attributes = [item.color, item.brand].filter(Boolean).join(', ');
+  const attributes = item.detailsHidden
+    ? 'Details hidden for security'
+    : [item.color, item.brand].filter(Boolean).join(', ');
   const middleMeta =
     item.type === 'found'
       ? item.heldAt === 'at-desk'

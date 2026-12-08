@@ -8,7 +8,7 @@ import {
   me,
   register,
 } from '../controllers/authController.js';
-import { requireAuth } from '../middleware/auth.js';
+import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import { adminAuthLimiter, authLimiter } from '../middleware/rateLimits.js';
 import { validate } from '../middleware/validate.js';
 
@@ -58,7 +58,7 @@ router.post(
 );
 
 router.post('/logout', logout);
-router.get('/me', requireAuth, me);
+router.get('/me', optionalAuth, me);
 router.delete('/me', requireAuth, deleteMe);
 
 export default router;

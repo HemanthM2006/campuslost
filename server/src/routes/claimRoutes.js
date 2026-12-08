@@ -62,6 +62,7 @@ router.get(
 router.post(
   '/:id/messages',
   requireAuth,
+  writeLimiter,
   [
     param('id').isMongoId().withMessage('Invalid claim id'),
     body('body').trim().notEmpty().withMessage('Message body is required').isLength({ max: 1000 }),

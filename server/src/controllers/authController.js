@@ -7,6 +7,7 @@ import { Match } from '../models/Match.js';
 import { Notification } from '../models/Notification.js';
 import { User } from '../models/User.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { notifyMany } from '../services/notify.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sanitizeUser } from '../utils/serialize.js';
 
@@ -138,16 +139,65 @@ export const logout = asyncHandler(async (req, res) => {
 });
 
 export const me = asyncHandler(async (req, res) => {
+  if (!req.user) {
+    if (req.cookies?.token) {
+      res.clearCookie('token', {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: env.IS_PROD,
+      });
+    }
+    return res.json({ user: null });
+  }
   return res.json({ user: sanitizeUser(req.user) });
 });
 
 export const deleteMe = asyncHandler(async (req, res) => {
   const userId = req.user._id;
 
-  // Close the user's open/matched/claim-pending reports
+  const userItems = await Item.find({ reporter: userId }).select('_id title');
+  const userItemIds = userItems.map((i) => i._id);
+  const itemTitleMap = new Map(userItems.map((i) => [i._id.toString(), i.title]));
+
+  if (userItemIds.length > 0) {
+    const affectedClaims = await Claim.find({
+      item: { $in: userItemIds },
+      status: { $in: ['pending', 'approved'] },
+    });
+
+    if (affectedClaims.length > 0) {
+      await Claim.updateMany(
+        {
+          item: { $in: userItemIds },
+          status: { $in: ['pending', 'approved'] },
+        },
+        {
+          $set: {
+            status: 'rejected',
+            reviewNote: 'The reporter deleted their account',
+          },
+        }
+      );
+
+      await notifyMany(
+        affectedClaims.map((c) => ({
+          user: c.claimant,
+          kind: 'decision',
+          text: `Your claim for "${itemTitleMap.get(c.item.toString()) || 'an item'}" was closed because the reporter deleted their account.`,
+          link: `/claims/${c._id}`,
+        }))
+      );
+    }
+
+    await Match.deleteMany({
+      $or: [{ lostItem: { $in: userItemIds } }, { foundItem: { $in: userItemIds } }],
+    });
+  }
+
+  // Close the user's open/matched/claim-pending reports (do not delete items or uploads)
   await Item.updateMany(
     { reporter: userId, status: { $in: ['open', 'matched', 'claim-pending'] } },
-    { $set: { status: 'closed' } }
+    { $set: { status: 'closed', approvedClaim: null } }
   );
 
   // Withdraw any pending or approved claims submitted by this user and update item status
@@ -156,8 +206,20 @@ export const deleteMe = asyncHandler(async (req, res) => {
     status: { $in: ['pending', 'approved'] },
   });
   for (const claim of activeClaims) {
-    claim.status = 'withdrawn';
-    await claim.save();
+    const wasApproved = claim.status === 'approved';
+    const updatedClaim = await Claim.findOneAndUpdate(
+      { _id: claim._id, status: { $in: ['pending', 'approved'] } },
+      { $set: { status: 'withdrawn' } },
+      { returnDocument: 'after' }
+    );
+    if (!updatedClaim) continue;
+
+    if (wasApproved) {
+      await Item.updateOne(
+        { _id: claim.item, approvedClaim: claim._id },
+        { $set: { approvedClaim: null } }
+      );
+    }
 
     const remaining = await Claim.countDocuments({
       item: claim.item,

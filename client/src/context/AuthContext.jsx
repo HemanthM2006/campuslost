@@ -25,9 +25,10 @@ export function AuthProvider({ children }) {
   const refresh = useCallback(async () => {
     try {
       const res = await authApi.getMe();
-      setUser(res.user);
-      await refreshUnread(res.user);
-      return res.user;
+      const nextUser = res?.user || null;
+      setUser(nextUser);
+      await refreshUnread(nextUser);
+      return nextUser;
     } catch {
       setUser(null);
       setUnreadCount(0);

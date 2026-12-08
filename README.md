@@ -55,7 +55,7 @@ Frontend runs at `http://localhost:5173` (proxying `/api` and `/uploads` to `htt
 | `npm run build` | Builds the production React bundle into `client/dist` |
 | `npm start` | Starts the Express server (`server/src/server.js`) |
 | `npm run seed` | Wipes the database, seeds users and 18 sample items, and runs matching |
-| `npm test` | Runs matcher unit tests (`node --test`) |
+| `npm test` | Runs matcher and claim/security unit tests (`node --test`; requires local MongoDB running on `127.0.0.1:27017` for `campuslost_test`) |
 | `npm --prefix server run smoke` | Runs the end-to-end API smoke script |
 | `node scripts/contrast.mjs` | Checks WCAG AA (`>= 4.5:1`) contrast across all color token pairs |
 

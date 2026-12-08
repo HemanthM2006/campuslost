@@ -102,8 +102,8 @@ export function ClaimDetail() {
   const canDecide =
     claim.status === 'pending' && (isAdmin || (!adminOnly && isFinder));
   const showAdminNoticeForFinder =
-    claim.status === 'pending' && adminOnly && isFinder && !isAdmin;
-  const canComplete = claim.status === 'approved' && (isFinder || isAdmin);
+    ['pending', 'approved'].includes(claim.status) && adminOnly && isFinder && !isAdmin;
+  const canComplete = claim.status === 'approved' && (isAdmin || (!adminOnly && isFinder));
   const canWithdraw = ['pending', 'approved'].includes(claim.status) && isClaimant;
   const canReply = ['pending', 'approved'].includes(claim.status);
 
@@ -245,8 +245,9 @@ export function ClaimDetail() {
 
             {showAdminNoticeForFinder && (
               <p className={styles.notice}>
-                An admin will review this claim because the item is sensitive or held at{' '}
-                {desk?.name || 'the security desk'}.
+                {claim.status === 'approved'
+                  ? `Only the Security desk (${desk?.name || 'Admin building'}) completes handovers for sensitive or desk-held items.`
+                  : `An admin will review this claim because the item is sensitive or held at ${desk?.name || 'the security desk'}.`}
               </p>
             )}
 

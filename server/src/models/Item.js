@@ -121,6 +121,11 @@ const itemSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    approvedClaim: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Claim',
+      default: null,
+    },
     handover: {
       collectorUsn: { type: String, trim: true, maxlength: 40, default: '' },
       idVerified: { type: Boolean, default: false },
