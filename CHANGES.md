@@ -86,3 +86,12 @@ All changes below are grouped by phase against commits on `master` in `campuslos
   - Added client-side image shrinking (`shrinkImageFile`) before type and 3 MB validation for every picked or dropped photo: decodes via `createImageBitmap(file, { imageOrientation: 'from-image' })`, scales to at most `1600px` on the longest side without upscaling, exports `image/jpeg` at `0.85` quality as `<original-name>.jpg`, shows `"This photo format isn't supported. Try a JPEG or PNG."` on decode failure, keeps the 3 MB safety check, shows `"Preparing photo..."`, and disables controls while processing.
 - `client/src/components/items/ImagePicker.module.css`:
   - Added disabled dropzone state (`.dropzoneDisabled`) and camera row / preparing status styling (`.cameraRow`, `.preparingText`).
+
+## Production readiness
+
+### Part 1 — Build and start on a fresh host
+- `package.json`:
+  - Updated `build` script to `"npm ci --prefix server --omit=dev && npm ci --prefix client && npm --prefix client run build"` so production hosts install server runtime dependencies, client build dependencies, and build `client/dist`.
+  - Added `"engines": { "node": ">=20" }` while preserving `dev`, `start`, `seed`, and `test`.
+- `server/package.json` & `client/package.json`:
+  - Added `"engines": { "node": ">=20" }`.
