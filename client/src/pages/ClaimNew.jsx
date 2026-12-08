@@ -39,6 +39,20 @@ export function ClaimNew() {
   }
 
   if (itemState.error) {
+    if (itemState.error.status === 400 || itemState.error.status === 404) {
+      return (
+        <div className={styles.page}>
+          <PageHero title="Report not found" size="sm" />
+          <div className={styles.container}>
+            <EmptyState
+              message="This report doesn't exist or was removed."
+              linkTo="/browse"
+              linkLabel="Browse reports"
+            />
+          </div>
+        </div>
+      );
+    }
     return (
       <div className={styles.page}>
         <PageHero title="Start a claim" size="sm" />
@@ -55,12 +69,12 @@ export function ClaimNew() {
   if (!item) {
     return (
       <div className={styles.page}>
-        <PageHero title="Start a claim" size="sm" />
+        <PageHero title="Report not found" size="sm" />
         <div className={styles.container}>
           <EmptyState
-            message="This found item could not be found."
+            message="This report doesn't exist or was removed."
             linkTo="/browse"
-            linkLabel="Back to browse"
+            linkLabel="Browse reports"
           />
         </div>
       </div>

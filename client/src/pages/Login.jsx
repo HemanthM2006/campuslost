@@ -11,11 +11,12 @@ import styles from './Auth.module.css';
 
 export function Login() {
   useDocumentTitle('Log in');
-  const { login } = useAuth();
+  const { login, sessionExpiredMessage } = useAuth();
   const { passwordResetEnabled } = useMeta();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = location.state?.from || '/me';
+  const sessionMessage = location.state?.sessionMessage || sessionExpiredMessage || '';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -56,6 +57,11 @@ export function Login() {
       formHeading="Account sign in"
     >
       <form onSubmit={handleSubmit} noValidate className={styles.form}>
+        {sessionMessage && !serverError && (
+          <div role="status" className={styles.bannerError}>
+            {sessionMessage}
+          </div>
+        )}
         {serverError && (
           <div role="alert" className={styles.bannerError}>
             {serverError}

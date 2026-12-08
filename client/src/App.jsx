@@ -1,7 +1,8 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { AdminPortalLayout } from './components/layout/AdminPortalLayout.jsx';
 import { AdminRoute } from './components/layout/AdminRoute.jsx';
+import { ErrorBoundary } from './components/layout/ErrorBoundary.jsx';
 import { PageLayout } from './components/layout/PageLayout.jsx';
 import { ProtectedRoute } from './components/layout/ProtectedRoute.jsx';
 import { TableSkeleton } from './components/skeletons/TableSkeleton.jsx';
@@ -32,8 +33,17 @@ const AdminLogin = lazy(() =>
 );
 
 export default function App() {
+  useEffect(() => {
+    try {
+      window.sessionStorage.removeItem('campuslost:chunk-reload');
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
   return (
-    <Routes>
+    <ErrorBoundary>
+      <Routes>
       <Route
         path="/admin/login"
         element={
@@ -135,6 +145,7 @@ export default function App() {
         <Route path="/privacy" element={<Privacy />} />
         <Route path="*" element={<NotFound />} />
       </Route>
-    </Routes>
+      </Routes>
+    </ErrorBoundary>
   );
 }

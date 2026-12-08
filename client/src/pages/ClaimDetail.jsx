@@ -66,6 +66,20 @@ export function ClaimDetail() {
   }
 
   if (error) {
+    if (error.status === 400 || error.status === 404) {
+      return (
+        <div className={styles.page}>
+          <PageHero title="Report not found" size="sm" />
+          <div className={styles.container}>
+            <EmptyState
+              message="This report doesn't exist or was removed."
+              linkTo="/browse"
+              linkLabel="Browse reports"
+            />
+          </div>
+        </div>
+      );
+    }
     return (
       <div className={styles.page}>
         <PageHero title="Claim details" size="sm" />
@@ -82,12 +96,12 @@ export function ClaimDetail() {
   if (!claim) {
     return (
       <div className={styles.page}>
-        <PageHero title="Claim details" size="sm" />
+        <PageHero title="Report not found" size="sm" />
         <div className={styles.container}>
           <EmptyState
-            message="This claim could not be found."
-            linkTo="/me"
-            linkLabel="Back to Student portal"
+            message="This report doesn't exist or was removed."
+            linkTo="/browse"
+            linkLabel="Browse reports"
           />
         </div>
       </div>

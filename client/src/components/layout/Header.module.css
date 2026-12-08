@@ -713,3 +713,18 @@
     background-color: var(--surface-hover);
   }
 }
+
+.connectionBanner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-5);
+  background-color: var(--lost-tint);
+  color: var(--lost);
+  border-top: 1px solid var(--lost);
+  border-bottom: 1px solid var(--lost);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}

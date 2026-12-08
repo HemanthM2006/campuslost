@@ -61,6 +61,20 @@ export function ItemDetail() {
   }
 
   if (error) {
+    if (error.status === 400 || error.status === 404) {
+      return (
+        <div className={styles.page}>
+          <PageHero title="Report not found" size="sm" />
+          <div className={styles.container}>
+            <EmptyState
+              message="This report doesn't exist or was removed."
+              linkTo="/browse"
+              linkLabel="Browse reports"
+            />
+          </div>
+        </div>
+      );
+    }
     return (
       <div className={styles.page}>
         <PageHero title="Item details" size="sm" />
@@ -74,12 +88,12 @@ export function ItemDetail() {
   if (!item) {
     return (
       <div className={styles.page}>
-        <PageHero title="Item details" size="sm" />
+        <PageHero title="Report not found" size="sm" />
         <div className={styles.container}>
           <EmptyState
-            message="This report could not be found."
+            message="This report doesn't exist or was removed."
             linkTo="/browse"
-            linkLabel="Back to browse"
+            linkLabel="Browse reports"
           />
         </div>
       </div>

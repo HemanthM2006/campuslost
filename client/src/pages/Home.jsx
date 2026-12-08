@@ -21,6 +21,30 @@ import styles from './Home.module.css';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+const STATIC_EXAMPLE_MATCH = {
+  score: 88,
+  breakdown: { category: 30, text: 20, location: 15, date: 13, attributes: 10 },
+  sharedWords: ['blue', 'milton', 'bottle', 'reading'],
+  lostItem: {
+    _id: '',
+    refCode: 'EXAMPLE-1',
+    title: 'Blue Milton steel water bottle',
+    description: '1L insulated bottle with slight dent near the base.',
+    zone: 'library',
+    floor: '3',
+    date: '2026-04-01T10:00:00.000Z',
+  },
+  foundItem: {
+    _id: '',
+    refCode: 'EXAMPLE-2',
+    title: 'Blue Milton flask near reading desk',
+    description: 'Insulated blue bottle found near 3rd floor reading area.',
+    zone: 'library',
+    floor: '3',
+    date: '2026-04-01T14:00:00.000Z',
+  },
+};
+
 function formatMonthYear(iso) {
   if (!iso) return '';
   const d = new Date(iso);
@@ -45,6 +69,8 @@ export function Home() {
   }
 
   const demoMatch = demoMatchState.data?.match || null;
+  const activeMatch = demoMatch || STATIC_EXAMPLE_MATCH;
+  const isLiveExample = Boolean(demoMatch);
   const stats = publicStats.data || null;
 
   return (
@@ -116,61 +142,69 @@ export function Home() {
           )}
         </section>
 
-        {demoMatch && (
-          <section aria-labelledby="matching-heading" className={styles.card}>
-            <div className={styles.sectionHead}>
-              <h2 id="matching-heading" className={styles.sectionTitle}>
-                How matching works
-              </h2>
-              <span className={styles.caption}>Live example from the CampusLost database</span>
-            </div>
+        <section aria-labelledby="matching-heading" className={styles.card}>
+          <div className={styles.sectionHead}>
+            <h2 id="matching-heading" className={styles.sectionTitle}>
+              How matching works
+            </h2>
+            <span className={styles.caption}>
+              {isLiveExample ? 'Live example from the CampusLost database' : 'Example'}
+            </span>
+          </div>
 
-            <div className={styles.demoPair}>
-              <article className={styles.demoCard}>
-                <div className={styles.demoMeta}>
-                  <RefCode code={demoMatch.lostItem.refCode} />
-                  <StatusLabel status="lost" />
-                </div>
-                <h3 className={styles.demoItemTitle}>
-                  <Link to={`/items/${demoMatch.lostItem._id}`}>
-                    {demoMatch.lostItem.title}
+          <div className={styles.demoPair}>
+            <article className={styles.demoCard}>
+              <div className={styles.demoMeta}>
+                <RefCode code={activeMatch.lostItem.refCode} />
+                <StatusLabel status="lost" />
+              </div>
+              <h3 className={styles.demoItemTitle}>
+                {isLiveExample ? (
+                  <Link to={`/items/${activeMatch.lostItem._id}`}>
+                    {activeMatch.lostItem.title}
                   </Link>
-                </h3>
-                <p className={styles.demoDesc}>{demoMatch.lostItem.description}</p>
-                <p className={styles.demoLoc}>
-                  {formatLocation(demoMatch.lostItem)} · {formatDate(demoMatch.lostItem.date)}
-                </p>
-              </article>
+                ) : (
+                  <span>{activeMatch.lostItem.title}</span>
+                )}
+              </h3>
+              <p className={styles.demoDesc}>{activeMatch.lostItem.description}</p>
+              <p className={styles.demoLoc}>
+                {formatLocation(activeMatch.lostItem)} · {formatDate(activeMatch.lostItem.date)}
+              </p>
+            </article>
 
-              <article className={styles.demoCard}>
-                <div className={styles.demoMeta}>
-                  <RefCode code={demoMatch.foundItem.refCode} />
-                  <StatusLabel status="found" />
-                </div>
-                <h3 className={styles.demoItemTitle}>
-                  <Link to={`/items/${demoMatch.foundItem._id}`}>
-                    {demoMatch.foundItem.title}
+            <article className={styles.demoCard}>
+              <div className={styles.demoMeta}>
+                <RefCode code={activeMatch.foundItem.refCode} />
+                <StatusLabel status="found" />
+              </div>
+              <h3 className={styles.demoItemTitle}>
+                {isLiveExample ? (
+                  <Link to={`/items/${activeMatch.foundItem._id}`}>
+                    {activeMatch.foundItem.title}
                   </Link>
-                </h3>
-                <p className={styles.demoDesc}>{demoMatch.foundItem.description}</p>
-                <p className={styles.demoLoc}>
-                  {formatLocation(demoMatch.foundItem)} · {formatDate(demoMatch.foundItem.date)}
-                </p>
-              </article>
-            </div>
+                ) : (
+                  <span>{activeMatch.foundItem.title}</span>
+                )}
+              </h3>
+              <p className={styles.demoDesc}>{activeMatch.foundItem.description}</p>
+              <p className={styles.demoLoc}>
+                {formatLocation(activeMatch.foundItem)} · {formatDate(activeMatch.foundItem.date)}
+              </p>
+            </article>
+          </div>
 
-            <MatchBreakdown match={demoMatch} heading="Match score" />
+          <MatchBreakdown match={activeMatch} heading="Match score" />
 
-            <ol className={styles.steps}>
-              <li>Report what you lost or found with its Atria campus location.</li>
-              <li>Get matched automatically by category, description, location, and date.</li>
-              <li>
-                Claim it, then collect it from the finder, or from the Security desk in the Admin
-                building for ID cards, wallets, phones, keys, and laptops. Bring your college ID.
-              </li>
-            </ol>
-          </section>
-        )}
+          <ol className={styles.steps}>
+            <li>Report what you lost or found with its Atria campus location.</li>
+            <li>Get matched automatically by category, description, location, and date.</li>
+            <li>
+              Claim it, then collect it from the finder, or from the Security desk in the Admin
+              building for ID cards, wallets, phones, keys, and laptops. Bring your college ID.
+            </li>
+          </ol>
+        </section>
 
         <div className={styles.sensitiveGrid}>
           <section aria-labelledby="desk-heading" className={styles.card}>

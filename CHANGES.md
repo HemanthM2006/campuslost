@@ -130,3 +130,17 @@ All changes below are grouped by phase against commits on `master` in `campuslos
   - Extended `listItems` search (`q`) to match campus zone labels (`ZONES`) and `locationDetail`, fall back to case-insensitive escaped regex when `$text` yields no matches or `q.length < 4`, and restrict non-owner/non-admin searches on sensitive `found` items to `title` and location fields only.
 - `server/tests/claims.test.js`:
   - Added integration checks covering internal field omission, visible sensitive lost-item details, page clamping, zone/partial-word search, and sensitive-found search redaction.
+
+### Part 4 — Frontend robustness
+- `client/src/components/layout/ErrorBoundary.jsx`, `client/src/components/layout/ErrorBoundary.module.css`, & `client/src/App.jsx`:
+  - Added `ErrorBoundary` wrapping app routes with friendly recovery UI ("Reload page" and home link), `console.error` reporting, and single-shot automatic reload via `sessionStorage` on dynamic chunk load failures.
+- `client/src/api/client.js`, `client/src/context/AuthContext.jsx`, `client/src/pages/Login.jsx`, `client/src/components/layout/Header.jsx`, `client/src/components/layout/Header.module.css`, `client/src/components/layout/ProtectedRoute.jsx`, & `client/src/components/layout/AdminRoute.jsx`:
+  - Caught fetch network failures in `apiRequest` to throw `ApiError("Can't reach CampusLost right now. Check your connection and try again.", 0)` and emit `campuslost:network-error`/`campuslost:network-ok`.
+  - Dispatched `campuslost:session-expired` on unexpected `401` responses (excluding auth endpoints), clearing user state in `AuthContext`, redirecting to `/login` with `state.from` and `"Your session expired. Please log in again."`, and restoring the original path after login.
+  - Added `connectionError` tracking in `AuthContext` so network failures on `/auth/me` or background calls display a connection banner with Retry in `Header.jsx` and avoid falsely kicking users out on protected routes.
+- `client/src/pages/ItemDetail.jsx`, `client/src/pages/ClaimDetail.jsx`, & `client/src/pages/ClaimNew.jsx`:
+  - Displayed a clean `"Report not found"` state (`"This report doesn't exist or was removed."` + `"Browse reports"`, without `"Try again"`) on `400` invalid ID and `404` responses, reserving `"Try again"` for network and `5xx` errors.
+- `client/src/pages/Home.jsx`:
+  - Always rendered `"How matching works"` and its 3 steps using either a live database match or a static `STATIC_EXAMPLE_MATCH` labeled `"Example"`.
+- `client/index.html`:
+  - Added `<meta name="theme-color" content="#0F1B2D" />`, Open Graph title/description/type tags, and `<noscript>` fallback message.

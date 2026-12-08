@@ -1,3 +1,11 @@
+const SESSION_EXCLUDED_PATHS = new Set([
+  '/auth/me',
+  '/auth/login',
+  '/auth/admin/login',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+]);
+
 export class ApiError extends Error {
   constructor(message, status, fields = {}) {
     super(message);
@@ -15,17 +23,29 @@ export async function apiRequest(path, options = {}) {
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(`/api${path}`, {
-    credentials: 'include',
-    ...rest,
-    headers,
-    body:
-      body === undefined
-        ? undefined
-        : isFormData || typeof body === 'string'
-        ? body
-        : JSON.stringify(body),
-  });
+  let res;
+  try {
+    res = await fetch(`/api${path}`, {
+      credentials: 'include',
+      ...rest,
+      headers,
+      body:
+        body === undefined
+          ? undefined
+          : isFormData || typeof body === 'string'
+          ? body
+          : JSON.stringify(body),
+    });
+  } catch {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('campuslost:network-error'));
+    }
+    throw new ApiError("Can't reach CampusLost right now. Check your connection and try again.", 0);
+  }
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('campuslost:network-ok'));
+  }
 
   if (res.status === 204) {
     return null;
@@ -40,6 +60,12 @@ export async function apiRequest(path, options = {}) {
   }
 
   if (!res.ok) {
+    if (res.status === 401 && typeof window !== 'undefined') {
+      const cleanPath = String(path || '').split('?')[0];
+      if (!SESSION_EXCLUDED_PATHS.has(cleanPath)) {
+        window.dispatchEvent(new CustomEvent('campuslost:session-expired'));
+      }
+    }
     const message = data?.error?.message || `Request failed (${res.status})`;
     const fields = data?.error?.fields || {};
     throw new ApiError(message, res.status, fields);

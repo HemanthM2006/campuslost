@@ -3,19 +3,31 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth.js';
 import { ItemRowSkeleton } from '../skeletons/ItemRowSkeleton.jsx';
 import { Button } from '../ui/Button.jsx';
+import { ErrorState } from '../ui/ErrorState.jsx';
 import { Footer } from './Footer.jsx';
 import { Header } from './Header.jsx';
 import { PageHero } from './PageHero.jsx';
 import styles from './RouteGuard.module.css';
 
 export function AdminRoute({ children }) {
-  const { user, loading } = useAuth();
+  const { user, loading, connectionError, refresh } = useAuth();
   const location = useLocation();
 
   if (loading) {
     return (
       <div className={styles.loading}>
         <ItemRowSkeleton count={3} />
+      </div>
+    );
+  }
+
+  if (!user && connectionError) {
+    return (
+      <div className={styles.deniedWrap} style={{ paddingTop: '96px' }}>
+        <ErrorState
+          message="Can't reach CampusLost right now. Check your connection and try again."
+          onRetry={refresh}
+        />
       </div>
     );
   }

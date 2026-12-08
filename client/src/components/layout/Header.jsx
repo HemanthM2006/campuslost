@@ -15,6 +15,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { getNotifications, markAllNotificationsRead } from '../../api/notifications.js';
 import { useAuth } from '../../context/useAuth.js';
 import { formatRelativeDays } from '../../utils/format.js';
+import { Button } from '../ui/Button.jsx';
 import { useHero } from './heroContext.js';
 import styles from './Header.module.css';
 
@@ -58,7 +59,8 @@ function handleMenuKeyDown(event, menuRef, onCloseAndReturnFocus) {
 }
 
 export function Header() {
-  const { user, unreadCount, setUnreadCount, logout, refreshUnread } = useAuth();
+  const { user, unreadCount, setUnreadCount, logout, refreshUnread, connectionError, refresh } =
+    useAuth();
   const { hasHero } = useHero();
   const [openMenu, setOpenMenu] = useState(null); // 'notifications' | 'report' | 'account' | null
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -650,6 +652,14 @@ export function Header() {
             )}
           </div>
         </nav>
+      )}
+      {connectionError && (
+        <div role="alert" className={styles.connectionBanner}>
+          <span>Can&apos;t reach CampusLost right now. Check your connection and try again.</span>
+          <Button size="sm" variant="secondary" onClick={refresh}>
+            Retry
+          </Button>
+        </div>
       )}
     </header>
   );
