@@ -1,6 +1,6 @@
 import { Item } from '../models/Item.js';
 import { Claim } from '../models/Claim.js';
-import { getCategory } from '../config/campus.js';
+import { ZONES, getCategory } from '../config/campus.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { processUploadedImages, unlinkUploadedImages } from '../middleware/upload.js';
 import { findMatchesFor } from '../services/matchService.js';
@@ -11,6 +11,82 @@ import { generateRefCode } from '../utils/refCode.js';
 import { serializeItem } from '../utils/serialize.js';
 
 const DEFAULT_PUBLIC_STATUSES = ['open', 'matched', 'claim-pending'];
+
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function buildSearchClauses(needle, { isAdmin, viewerId }) {
+  const safeRegex = new RegExp(escapeRegex(needle), 'i');
+  const needleLower = needle.toLowerCase();
+  const matchingZoneIds = ZONES.filter((z) => z.label.toLowerCase().includes(needleLower)).map(
+    (z) => z.id
+  );
+
+  const locationClauses = [{ locationDetail: safeRegex }];
+  if (matchingZoneIds.length > 0) {
+    locationClauses.push({ zone: { $in: matchingZoneIds } });
+  }
+
+  const fullOrClauses = [
+    { title: safeRegex },
+    { description: safeRegex },
+    { brand: safeRegex },
+    { color: safeRegex },
+    { refCode: safeRegex },
+    ...locationClauses,
+  ];
+
+  const restrictedOrClauses = [{ title: safeRegex }, ...locationClauses];
+
+  if (isAdmin) {
+    return {
+      safeRegex,
+      locationClauses,
+      restrictedOrClauses,
+      fullEligibility: null,
+      restrictedEligibility: null,
+      regexSearchFilter: { $or: fullOrClauses },
+    };
+  }
+
+  const fullEligibility = viewerId
+    ? {
+        $or: [
+          { type: { $ne: 'found' } },
+          { isSensitive: { $ne: true } },
+          { reporter: viewerId },
+        ],
+      }
+    : {
+        $or: [{ type: { $ne: 'found' } }, { isSensitive: { $ne: true } }],
+      };
+
+  const restrictedEligibility = viewerId
+    ? {
+        type: 'found',
+        isSensitive: true,
+        reporter: { $ne: viewerId },
+      }
+    : {
+        type: 'found',
+        isSensitive: true,
+      };
+
+  return {
+    safeRegex,
+    locationClauses,
+    restrictedOrClauses,
+    fullEligibility,
+    restrictedEligibility,
+    regexSearchFilter: {
+      $or: [
+        { $and: [fullEligibility, { $or: fullOrClauses }] },
+        { $and: [restrictedEligibility, { $or: restrictedOrClauses }] },
+      ],
+    },
+  };
+}
 
 export const listItems = asyncHandler(async (req, res) => {
   const {
@@ -68,25 +144,63 @@ export const listItems = asyncHandler(async (req, res) => {
     if (Object.keys(filter.date).length === 0) delete filter.date;
   }
 
-  if (q && String(q).trim()) {
-    filter.$text = { $search: String(q).trim() };
+  const sortSpec = sort === 'oldest' ? { date: 1, createdAt: 1 } : { date: -1, createdAt: -1 };
+  const queryText = q ? String(q).trim() : '';
+  let finalFilter = filter;
+
+  if (queryText) {
+    const clauses = buildSearchClauses(queryText, {
+      isAdmin,
+      viewerId: req.user?._id || null,
+    });
+
+    let usedTextMatches = false;
+    if (queryText.length >= 4) {
+      const fullBase = clauses.fullEligibility ? { $and: [filter, clauses.fullEligibility] } : filter;
+      const textPromise = Item.find({ ...fullBase, $text: { $search: queryText } }).select('_id').lean();
+      const locPromise = Item.find({ ...fullBase, $or: clauses.locationClauses }).select('_id').lean();
+      const restrictedPromise = clauses.restrictedEligibility
+        ? Item.find({
+            $and: [filter, clauses.restrictedEligibility, { $or: clauses.restrictedOrClauses }],
+          })
+            .select('_id')
+            .lean()
+        : Promise.resolve([]);
+
+      const [textIds, locIds, restrictedIds] = await Promise.all([
+        textPromise,
+        locPromise,
+        restrictedPromise,
+      ]);
+
+      const mergedIds = [
+        ...new Set([...textIds, ...locIds, ...restrictedIds].map((d) => d._id.toString())),
+      ];
+
+      if (mergedIds.length > 0) {
+        finalFilter = { _id: { $in: mergedIds } };
+        usedTextMatches = true;
+      }
+    }
+
+    if (!usedTextMatches) {
+      finalFilter = { $and: [filter, clauses.regexSearchFilter] };
+    }
   }
 
-  const sortSpec = sort === 'oldest' ? { date: 1, createdAt: 1 } : { date: -1, createdAt: -1 };
+  const total = await Item.countDocuments(finalFilter);
+  const pages = Math.max(1, Math.ceil(total / limit));
+  const currentPage = Math.min(page, pages);
 
-  const [docs, total] = await Promise.all([
-    Item.find(filter)
-      .populate('reporter', 'name role')
-      .sort(sortSpec)
-      .skip((page - 1) * limit)
-      .limit(limit),
-    Item.countDocuments(filter),
-  ]);
+  const docs = await Item.find(finalFilter)
+    .populate('reporter', 'name role')
+    .sort(sortSpec)
+    .skip((currentPage - 1) * limit)
+    .limit(limit);
 
   const items = docs.map((doc) => serializeItem(doc, req.user));
-  const pages = Math.max(1, Math.ceil(total / limit));
 
-  return res.json({ items, total, page, pages });
+  return res.json({ items, total, page: currentPage, pages });
 });
 
 export const listMyItems = asyncHandler(async (req, res) => {

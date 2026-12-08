@@ -119,3 +119,14 @@ All changes below are grouped by phase against commits on `master` in `campuslos
   - Removed `'admin'` role promotion from user update validation, controller, and Admin UI menu; rewrote `listAuditLogs` to filter `action` prefix and `q` (matching user IDs, `action`, `targetType`, and `meta.*` escaped regex) directly in MongoDB with `countDocuments`, `skip`, and `limit`.
 - `server/src/middleware/upload.js`, `server/src/models/Notification.js`, `server/src/seed/seed.js`, `server/tests/claims.test.js`:
   - Switched upload storage/cleanup to `env.UPLOADS_DIR`, added a 90-day TTL index on `Notification.createdAt`, guarded `seed.js` against running in production without `--force`, and added integration tests for health, delete-account password checks, role validation, `tokenVersion` revocation, and invalid JSON handling.
+
+### Part 3 — Data and privacy fixes
+- `server/src/utils/serialize.js`, `client/src/components/items/ItemCard.jsx`, `client/src/components/items/PhotoFrame.jsx`:
+  - Scoped sensitive item field/photo redaction (`detailsHidden`, `imagesHidden`) to `type === 'found'` when viewed by non-owners/non-admins so sensitive lost items remain recognizable to finders.
+  - Stripped internal fields (`approvedClaim`, `isHidden`, `isDemo`, `__v`) from `serializeItem` responses to non-admin callers.
+  - Updated `ItemCard.jsx` and `PhotoFrame.jsx` thumbnails to hide photos based on `imagesHidden` rather than blocking sensitive lost item photos.
+- `server/src/controllers/itemController.js`:
+  - Clamped `page` to `pages` in `listItems` so out-of-range page requests return the last page instead of an empty list.
+  - Extended `listItems` search (`q`) to match campus zone labels (`ZONES`) and `locationDetail`, fall back to case-insensitive escaped regex when `$text` yields no matches or `q.length < 4`, and restrict non-owner/non-admin searches on sensitive `found` items to `title` and location fields only.
+- `server/tests/claims.test.js`:
+  - Added integration checks covering internal field omission, visible sensitive lost-item details, page clamping, zone/partial-word search, and sensitive-found search redaction.

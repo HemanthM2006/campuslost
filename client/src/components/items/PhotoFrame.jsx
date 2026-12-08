@@ -8,14 +8,13 @@ export function PhotoFrame({
   alt = '',
   category,
   imagesHidden = false,
-  isSensitive = false,
   size = 'thumb',
 }) {
   const { categoryLabel } = useMeta();
   const isThumb = size === 'thumb';
 
   if (isThumb) {
-    if (isSensitive || imagesHidden) {
+    if (imagesHidden) {
       return (
         <div
           role="img"

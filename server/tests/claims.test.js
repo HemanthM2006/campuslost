@@ -11,8 +11,12 @@ const { Notification } = await import('../src/models/Notification.js');
 const { User } = await import('../src/models/User.js');
 const { ensureAdminUser } = await import('../src/services/adminBootstrap.js');
 
+let clientCounter = 10;
+
 function createClient(baseUrl) {
   const cookies = new Map();
+  clientCounter += 1;
+  const syntheticIp = `198.51.100.${(clientCounter % 240) + 1}`;
 
   function updateCookies(res) {
     const setCookies =
@@ -30,6 +34,9 @@ function createClient(baseUrl) {
 
   async function request(path, options = {}) {
     const headers = new Headers(options.headers || {});
+    if (!headers.has('x-forwarded-for')) {
+      headers.set('x-forwarded-for', syntheticIp);
+    }
     if (cookies.size > 0) {
       headers.set('cookie', [...cookies.entries()].map(([k, v]) => `${k}=${v}`).join('; '));
     }
@@ -342,6 +349,10 @@ test('6. sensitive item hides color/brand/description and reporter last name fro
   const strangerView = await stranger.request(`/items/${wallet._id}`);
   assert.equal(strangerView.data.item.detailsHidden, true);
   assert.equal(strangerView.data.item.reporter.name, 'Ananya R.');
+  assert.equal('approvedClaim' in strangerView.data.item, false);
+  assert.equal('isHidden' in strangerView.data.item, false);
+  assert.equal('isDemo' in strangerView.data.item, false);
+  assert.equal('__v' in strangerView.data.item, false);
 
   const ownerView = await finder.request(`/items/${wallet._id}`);
   assert.equal(ownerView.data.item.detailsHidden, false);
@@ -456,4 +467,139 @@ test('13. invalid JSON returns 400 friendly message', async () => {
   const data = await res.json();
   assert.equal(res.status, 400);
   assert.equal(data.error?.message, 'Request body is not valid JSON');
+});
+
+test('14. sensitive lost item shows details to strangers while sensitive found item hides them', async () => {
+  const { client: owner } = await registerAndLogin('Lost Owner', 'lostowner14');
+  const anon = createClient(baseUrl);
+
+  const lostRes = await owner.request('/items', {
+    method: 'POST',
+    body: {
+      type: 'lost',
+      title: 'Brown stitched wallet',
+      category: 'wallet',
+      description: 'Has my gym pass and library card inside',
+      color: 'Brown',
+      brand: 'Fossil',
+      zone: 'canteen',
+      floor: 'ground',
+      date: new Date().toISOString(),
+    },
+  });
+  assert.equal(lostRes.status, 201);
+
+  const view = await anon.request(`/items/${lostRes.data.item._id}`);
+  assert.equal(view.status, 200);
+  assert.equal(view.data.item.detailsHidden, false);
+  assert.equal(view.data.item.imagesHidden, false);
+  assert.equal(view.data.item.color, 'Brown');
+  assert.equal(view.data.item.brand, 'Fossil');
+  assert.equal(view.data.item.description, 'Has my gym pass and library card inside');
+});
+
+test('15. listItems clamps page > pages to last page', async () => {
+  const { client: owner } = await registerAndLogin('Pager User', 'pager15');
+  const anon = createClient(baseUrl);
+
+  await createFoundItem(owner, {
+    category: 'umbrella',
+    title: 'Pager umbrella one',
+    heldAt: 'with-finder',
+  });
+  await createFoundItem(owner, {
+    category: 'umbrella',
+    title: 'Pager umbrella two',
+    heldAt: 'with-finder',
+  });
+  await createFoundItem(owner, {
+    category: 'umbrella',
+    title: 'Pager umbrella three',
+    heldAt: 'with-finder',
+  });
+
+  const res = await anon.request('/items?limit=2&page=99');
+  assert.equal(res.status, 200);
+  assert.equal(res.data.page, res.data.pages);
+  assert.equal(res.data.pages, 2);
+  assert.equal(res.data.items.length, 1);
+});
+
+test('16. search supports zone location, partial words, and hides sensitive found brand/description', async () => {
+  const { client: finder } = await registerAndLogin('Search Finder', 'finder16');
+  const { client: loser } = await registerAndLogin('Search Loser', 'loser16');
+  const { client: admin } = await loginAdmin();
+  const anon = createClient(baseUrl);
+
+  const umbrella = await createFoundItem(finder, {
+    category: 'umbrella',
+    title: 'Black folding Decathlon umbrella',
+    description: 'Left beside notice board',
+    brand: 'Decathlon',
+    color: 'Black',
+    zone: 'library',
+    floor: '1',
+    heldAt: 'with-finder',
+  });
+
+  const foundWallet = await createFoundItem(finder, {
+    category: 'wallet',
+    title: 'Slim leather bifold',
+    description: 'Sticker inside flap',
+    brand: 'SecretBrand',
+    color: 'Burgundy',
+    zone: 'canteen',
+    floor: 'ground',
+  });
+
+  const lostWalletRes = await loser.request('/items', {
+    method: 'POST',
+    body: {
+      type: 'lost',
+      title: 'Lost tan cardholder',
+      category: 'wallet',
+      description: 'Lost near staircase',
+      brand: 'VisibleBrand',
+      color: 'Tan',
+      zone: 'quadrangle',
+      date: new Date().toISOString(),
+    },
+  });
+  assert.equal(lostWalletRes.status, 201);
+
+  // Zone location match ("library")
+  const libRes = await anon.request('/items?q=library');
+  assert.equal(libRes.status, 200);
+  assert.ok(libRes.data.items.some((i) => i._id === umbrella._id));
+
+  // Partial word match ("umbrel")
+  const partialRes = await anon.request('/items?q=umbrel');
+  assert.equal(partialRes.status, 200);
+  assert.ok(partialRes.data.items.some((i) => i._id === umbrella._id));
+
+  // Short (< 4 chars) query match ("umb")
+  const shortRes = await anon.request('/items?q=umb');
+  assert.equal(shortRes.status, 200);
+  assert.ok(shortRes.data.items.some((i) => i._id === umbrella._id));
+
+  // Stranger cannot find sensitive found wallet via hidden brand ("SecretBrand")
+  const brandAnonRes = await anon.request('/items?q=SecretBrand');
+  assert.equal(brandAnonRes.status, 200);
+  assert.equal(brandAnonRes.data.items.some((i) => i._id === foundWallet._id), false);
+
+  // Stranger CAN find sensitive found wallet via title ("bifold") or zone ("canteen")
+  const titleAnonRes = await anon.request('/items?q=bifold');
+  assert.ok(titleAnonRes.data.items.some((i) => i._id === foundWallet._id));
+  const zoneAnonRes = await anon.request('/items?q=canteen');
+  assert.ok(zoneAnonRes.data.items.some((i) => i._id === foundWallet._id));
+
+  // Stranger CAN find sensitive LOST wallet via brand ("VisibleBrand")
+  const lostBrandAnonRes = await anon.request('/items?q=VisibleBrand');
+  assert.ok(lostBrandAnonRes.data.items.some((i) => i._id === lostWalletRes.data.item._id));
+
+  // Owner and admin CAN find sensitive found wallet via hidden brand ("SecretBrand")
+  const brandOwnerRes = await finder.request('/items?q=SecretBrand');
+  assert.ok(brandOwnerRes.data.items.some((i) => i._id === foundWallet._id));
+  const brandAdminRes = await admin.request('/items?q=SecretBrand');
+  assert.ok(brandAdminRes.data.items.some((i) => i._id === foundWallet._id));
 });

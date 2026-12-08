@@ -50,7 +50,8 @@ export function serializeItem(itemDoc, viewer = null, { includeHiddenDetail = fa
     obj.reporter.name = formatShortName(obj.reporter.name);
   }
 
-  if (obj.isSensitive && !isOwner && !isAdmin) {
+  const isHiddenSensitiveFound = Boolean(obj.isSensitive && obj.type === 'found' && !isOwner && !isAdmin);
+  if (isHiddenSensitiveFound) {
     obj.images = [];
     obj.imagesHidden = true;
     obj.color = '';
@@ -69,6 +70,10 @@ export function serializeItem(itemDoc, viewer = null, { includeHiddenDetail = fa
 
   if (!isAdmin) {
     delete obj.handover;
+    delete obj.approvedClaim;
+    delete obj.isHidden;
+    delete obj.isDemo;
+    delete obj.__v;
   }
 
   obj.isOwner = isOwner;
