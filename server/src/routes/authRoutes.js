@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { body } from 'express-validator';
 import {
   adminLogin,
+  changePassword,
   deleteMe,
   forgotPassword,
   login,
@@ -9,6 +10,7 @@ import {
   me,
   register,
   resetPassword,
+  updateMe,
 } from '../controllers/authController.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import { adminAuthLimiter, authLimiter } from '../middleware/rateLimits.js';
@@ -81,6 +83,55 @@ router.post(
   resetPassword
 );
 router.get('/me', optionalAuth, me);
+router.patch(
+  '/me',
+  requireAuth,
+  [
+    body('name')
+      .optional()
+      .isString()
+      .trim()
+      .notEmpty()
+      .withMessage('Name is required')
+      .isLength({ max: 100 })
+      .withMessage('Name must be at most 100 characters'),
+    body('phone')
+      .optional()
+      .isString()
+      .trim()
+      .isLength({ max: 30 })
+      .withMessage('Phone must be at most 30 characters'),
+    body('usn')
+      .optional()
+      .isString()
+      .trim()
+      .isLength({ max: 40 })
+      .withMessage('USN must be at most 40 characters'),
+    body('emailNotifications')
+      .optional()
+      .custom((val) => typeof val === 'boolean')
+      .withMessage('Email notifications must be true or false'),
+  ],
+  validate,
+  updateMe
+);
+router.post(
+  '/change-password',
+  authLimiter,
+  requireAuth,
+  [
+    body('currentPassword')
+      .isString()
+      .notEmpty()
+      .withMessage('Current password is required'),
+    body('newPassword')
+      .isString()
+      .isLength({ min: 8, max: 72 })
+      .withMessage('Password must be 8 to 72 characters'),
+  ],
+  validate,
+  changePassword
+);
 router.delete('/me', requireAuth, deleteMe);
 
 export default router;

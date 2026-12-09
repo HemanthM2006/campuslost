@@ -225,6 +225,79 @@ export const me = asyncHandler(async (req, res) => {
   return res.json({ user: sanitizeUser(req.user) });
 });
 
+export const updateMe = asyncHandler(async (req, res, next) => {
+  const user = await User.findById(req.user._id);
+  if (!user) {
+    return next(new AppError('User not found', 404));
+  }
+
+  if (req.body.name !== undefined) {
+    user.name = String(req.body.name).trim();
+  }
+  if (req.body.phone !== undefined) {
+    user.phone = String(req.body.phone).trim();
+  }
+  if (req.body.usn !== undefined) {
+    user.usn = String(req.body.usn).trim();
+  }
+  if (req.body.emailNotifications !== undefined) {
+    user.emailNotifications = Boolean(req.body.emailNotifications);
+  }
+
+  await user.save();
+  return res.json({ user: sanitizeUser(user) });
+});
+
+export const changePassword = asyncHandler(async (req, res, next) => {
+  const user = await User.findById(req.user._id);
+  if (!user) {
+    return next(new AppError('User not found', 404));
+  }
+
+  if (
+    user.role === 'admin' ||
+    (env.ADMIN_EMAIL && user.email.toLowerCase() === env.ADMIN_EMAIL)
+  ) {
+    return next(
+      new AppError(
+        'The Security desk admin password cannot be changed here. Update ADMIN_PASSWORD on the server.',
+        403
+      )
+    );
+  }
+
+  const currentPassword = String(req.body.currentPassword || '');
+  const newPassword = String(req.body.newPassword || '');
+
+  const currentMatches = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!currentMatches) {
+    return next(
+      new AppError('Current password is incorrect', 400, {
+        currentPassword: 'Current password is incorrect',
+      })
+    );
+  }
+
+  const sameAsOld = await bcrypt.compare(newPassword, user.passwordHash);
+  if (sameAsOld) {
+    return next(
+      new AppError('New password must be different from your current password', 400, {
+        newPassword: 'New password must be different from your current password',
+      })
+    );
+  }
+
+  user.passwordHash = await bcrypt.hash(newPassword, 10);
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
+  await user.save();
+
+  setAuthCookie(res, user);
+  return res.json({
+    ok: true,
+    message: 'Password updated. Any other signed-in devices have been logged out.',
+  });
+});
+
 export const deleteMe = asyncHandler(async (req, res, next) => {
   const userId = req.user._id;
   const currentPassword = String(req.body?.password || '');

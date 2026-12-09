@@ -1100,3 +1100,65 @@ test('notification emails work safely with SMTP off, respect emailNotifications=
     clearEmailCooldowns();
   }
 });
+
+test('profile update ignores email/role and change-password keeps current session while revoking old cookies', async () => {
+  const { client: sessionA, email, password } = await registerAndLogin('Settings User', 'settings-a');
+  const sessionB = createClient(baseUrl);
+  const loginB = await sessionB.request('/auth/login', {
+    method: 'POST',
+    body: { email, password },
+  });
+  assert.equal(loginB.status, 200);
+
+  // PATCH /auth/me updates allowed fields and ignores email/role
+  const patchRes = await sessionA.request('/auth/me', {
+    method: 'PATCH',
+    body: {
+      name: 'Updated Name',
+      phone: '9876543210',
+      usn: '1AT22CS101',
+      emailNotifications: false,
+      email: 'hacker@evil.edu',
+      role: 'admin',
+    },
+  });
+  assert.equal(patchRes.status, 200);
+  assert.equal(patchRes.data.user.name, 'Updated Name');
+  assert.equal(patchRes.data.user.phone, '9876543210');
+  assert.equal(patchRes.data.user.usn, '1AT22CS101');
+  assert.equal(patchRes.data.user.emailNotifications, false);
+  assert.equal(patchRes.data.user.email, email);
+  assert.equal(patchRes.data.user.role, 'student');
+
+  // Wrong current password returns 400 (not 401) and leaves sessionA valid
+  const wrongPwRes = await sessionA.request('/auth/change-password', {
+    method: 'POST',
+    body: { currentPassword: 'WrongPassword9!', newPassword: 'NewPassword456!' },
+  });
+  assert.equal(wrongPwRes.status, 400);
+  const meAfterWrong = await sessionA.request('/auth/me');
+  assert.equal(meAfterWrong.data.user.email, email);
+
+  // Valid change-password keeps sessionA logged in with fresh cookie, rejects sessionB
+  const changeOk = await sessionA.request('/auth/change-password', {
+    method: 'POST',
+    body: { currentPassword: password, newPassword: 'NewPassword456!' },
+  });
+  assert.equal(changeOk.status, 200);
+
+  const meCurrent = await sessionA.request('/auth/me');
+  assert.equal(meCurrent.status, 200);
+  assert.equal(meCurrent.data.user.email, email);
+
+  const meOldSession = await sessionB.request('/auth/me');
+  assert.equal(meOldSession.status, 200);
+  assert.equal(meOldSession.data.user, null);
+
+  // Fixed admin account cannot change password via /auth/change-password
+  const { client: admin } = await loginAdmin();
+  const adminChange = await admin.request('/auth/change-password', {
+    method: 'POST',
+    body: { currentPassword: adminPassword, newPassword: 'AnotherPassword123!' },
+  });
+  assert.equal(adminChange.status, 403);
+});

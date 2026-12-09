@@ -20,6 +20,14 @@ export function getMe() {
   return apiRequest('/auth/me');
 }
 
+export function updateMe(payload) {
+  return apiRequest('/auth/me', { method: 'PATCH', body: payload });
+}
+
+export function changePassword(payload) {
+  return apiRequest('/auth/change-password', { method: 'POST', body: payload });
+}
+
 export function deleteMe(password) {
   return apiRequest('/auth/me', { method: 'DELETE', body: { password } });
 }

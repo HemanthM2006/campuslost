@@ -5,6 +5,7 @@ import {
   HandHeart,
   LogOut,
   Menu,
+  Settings as SettingsIcon,
   ShieldCheck,
   Tag,
   User as UserIcon,
@@ -507,6 +508,15 @@ export function Header() {
                     <UserIcon size={16} strokeWidth={1.75} aria-hidden="true" />
                     <span>My activity</span>
                   </Link>
+                  <Link
+                    to="/settings"
+                    role="menuitem"
+                    className={styles.menuItem}
+                    onClick={() => closeAll(null)}
+                  >
+                    <SettingsIcon size={16} strokeWidth={1.75} aria-hidden="true" />
+                    <span>Settings</span>
+                  </Link>
                   <div className={styles.menuDivider} />
                   <button
                     type="button"
@@ -582,15 +592,26 @@ export function Header() {
               Browse
             </NavLink>
             {user && (
-              <NavLink
-                to="/me"
-                className={({ isActive }) =>
-                  `${styles.drawerLink} ${isActive ? styles.drawerLinkActive : ''}`
-                }
-                onClick={() => closeAll(null)}
-              >
-                My activity
-              </NavLink>
+              <>
+                <NavLink
+                  to="/me"
+                  className={({ isActive }) =>
+                    `${styles.drawerLink} ${isActive ? styles.drawerLinkActive : ''}`
+                  }
+                  onClick={() => closeAll(null)}
+                >
+                  My activity
+                </NavLink>
+                <NavLink
+                  to="/settings"
+                  className={({ isActive }) =>
+                    `${styles.drawerLink} ${isActive ? styles.drawerLinkActive : ''}`
+                  }
+                  onClick={() => closeAll(null)}
+                >
+                  Settings
+                </NavLink>
+              </>
             )}
             {user?.role === 'admin' && (
               <NavLink

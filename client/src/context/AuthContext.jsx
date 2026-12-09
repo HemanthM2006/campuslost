@@ -187,6 +187,7 @@ export function AuthProvider({ children }) {
   }, [refreshUnread]);
 
   const clearSessionExpiredMessage = useCallback(() => setSessionExpiredMessage(''), []);
+  const updateUser = useCallback((nextUser) => setUser(nextUser), []);
   const refreshUnreadForUser = useCallback(() => refreshUnread(user), [refreshUnread, user]);
 
   return (
@@ -206,6 +207,7 @@ export function AuthProvider({ children }) {
         logout,
         refresh,
         retryConnection,
+        updateUser,
       }}
     >
       {children}

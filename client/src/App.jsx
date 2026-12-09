@@ -20,6 +20,7 @@ import { Privacy } from './pages/Privacy.jsx';
 import { Register } from './pages/Register.jsx';
 import { ReportItem } from './pages/ReportItem.jsx';
 import { ResetPassword } from './pages/ResetPassword.jsx';
+import { Settings } from './pages/Settings.jsx';
 import { Terms } from './pages/Terms.jsx';
 
 const Admin = lazy(() =>
@@ -126,6 +127,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <MyActivity />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <ProtectedRoute>
+              <Settings />
             </ProtectedRoute>
           }
         />
