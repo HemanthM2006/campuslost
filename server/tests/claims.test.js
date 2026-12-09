@@ -957,3 +957,55 @@ test('sensitive found item hides real title in API, search, and non-finder notif
   assert.ok(decisionNotif.text.includes('Wallet found at Seminar hall'));
   assert.equal(decisionNotif.text.includes('Brown leather bi-fold wallet'), false);
 });
+
+test('getMyMatches excludes matches with closed, returned, expired items or claimed status', async () => {
+  const { client: loser } = await registerAndLogin('Match Loser', 'match-loser');
+  const { client: finder } = await registerAndLogin('Match Finder', 'match-finder');
+
+  const createPair = async (title) => {
+    const lostRes = await loser.request('/items', {
+      method: 'POST',
+      body: {
+        type: 'lost',
+        title,
+        category: 'umbrella',
+        description: `Lost ${title} near library`,
+        zone: 'library',
+        floor: '1',
+        date: new Date().toISOString(),
+      },
+    });
+    assert.equal(lostRes.status, 201);
+    const found = await createFoundItem(finder, {
+      type: 'found',
+      title,
+      category: 'umbrella',
+      description: `Found ${title} near library`,
+      zone: 'library',
+      floor: '1',
+      heldAt: 'with-finder',
+    });
+    return { lost: lostRes.data.item, found };
+  };
+
+  const active = await createPair('Black folding Decathlon umbrella');
+  const closedPair = await createPair('Red folding Decathlon umbrella');
+  const claimedStatusPair = await createPair('Navy folding Decathlon umbrella');
+
+  await loser.request(`/items/${closedPair.lost._id}/close`, { method: 'POST' });
+  await Match.updateOne(
+    { lostItem: claimedStatusPair.lost._id, foundItem: claimedStatusPair.found._id },
+    { $set: { status: 'claimed' } }
+  );
+
+  const res = await loser.request('/matches/mine');
+  assert.equal(res.status, 200);
+  const returnedPairKeys = res.data.matches.map((m) => `${m.lostItem._id}:${m.foundItem._id}`);
+
+  assert.ok(returnedPairKeys.includes(`${active.lost._id}:${active.found._id}`));
+  assert.equal(returnedPairKeys.includes(`${closedPair.lost._id}:${closedPair.found._id}`), false);
+  assert.equal(
+    returnedPairKeys.includes(`${claimedStatusPair.lost._id}:${claimedStatusPair.found._id}`),
+    false
+  );
+});

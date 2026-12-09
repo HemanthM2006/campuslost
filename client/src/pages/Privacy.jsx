@@ -63,7 +63,7 @@ export function Privacy() {
             <li>
               <h2>Your rights</h2>
               <p>
-                You can view and edit your open or matched reports, withdraw pending claims, and delete your account at any time from the Student portal. Deleting your account closes your open reports and removes your user profile.
+                You can view and edit your open or matched reports and withdraw pending claims from My activity, and delete your account at any time from Settings. Deleting your account closes your open reports and removes your user profile.
               </p>
             </li>
             <li>

@@ -191,7 +191,7 @@ export function ClaimDetail() {
         eyebrow={
           <div className={styles.heroMetaRow}>
             <Link to="/me" className={styles.heroBack}>
-              Student portal
+              My activity
             </Link>
             {item && (
               <Link to={`/items/${item._id}`} className={styles.heroBack}>

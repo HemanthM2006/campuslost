@@ -278,7 +278,7 @@ export function Header() {
                 to="/me"
                 className={({ isActive }) => `${styles.navLink} ${isActive ? styles.active : ''}`}
               >
-                My reports
+                My activity
               </NavLink>
             )}
             {user?.role === 'admin' && (
@@ -505,7 +505,7 @@ export function Header() {
                     onClick={() => closeAll(null)}
                   >
                     <UserIcon size={16} strokeWidth={1.75} aria-hidden="true" />
-                    <span>My reports</span>
+                    <span>My activity</span>
                   </Link>
                   <div className={styles.menuDivider} />
                   <button
@@ -589,7 +589,7 @@ export function Header() {
                 }
                 onClick={() => closeAll(null)}
               >
-                My reports
+                My activity
               </NavLink>
             )}
             {user?.role === 'admin' && (

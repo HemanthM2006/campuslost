@@ -59,16 +59,6 @@
   color: var(--ink-2);
 }
 
-.deleteError {
-  padding: var(--space-3) var(--space-4);
-  background-color: var(--lost-tint);
-  border: 1px solid var(--lost);
-  border-radius: var(--radius-md);
-  color: var(--lost);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
 .matchList {
   border-top: 1px solid var(--card-border);
 }

@@ -36,6 +36,8 @@ export const getItemMatches = asyncHandler(async (req, res, next) => {
   return res.json({ matches });
 });
 
+const INACTIVE_ITEM_STATUSES = new Set(['returned', 'closed', 'expired']);
+
 export const getMyMatches = asyncHandler(async (req, res) => {
   const myItems = await Item.find({ reporter: req.user._id }).select('_id');
   const myIds = myItems.map((i) => i._id);
@@ -46,14 +48,20 @@ export const getMyMatches = asyncHandler(async (req, res) => {
 
   const docs = await Match.find({
     $or: [{ lostItem: { $in: myIds } }, { foundItem: { $in: myIds } }],
-    status: { $ne: 'dismissed' },
+    status: { $nin: ['dismissed', 'claimed'] },
   })
     .populate({ path: 'lostItem', populate: { path: 'reporter', select: 'name role' } })
     .populate({ path: 'foundItem', populate: { path: 'reporter', select: 'name role' } })
     .sort({ score: -1 });
 
   const matches = docs
-    .filter((d) => d.lostItem && d.foundItem)
+    .filter(
+      (d) =>
+        d.lostItem &&
+        d.foundItem &&
+        !INACTIVE_ITEM_STATUSES.has(d.lostItem.status) &&
+        !INACTIVE_ITEM_STATUSES.has(d.foundItem.status)
+    )
     .map((d) => serializeMatch(d, req.user));
 
   return res.json({ matches });

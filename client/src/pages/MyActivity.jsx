@@ -1,7 +1,6 @@
 import { Bell, ClipboardCheck, Compass, FileText, Inbox } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { deleteMe } from '../api/auth.js';
+import { Link, useSearchParams } from 'react-router-dom';
 import { getIncomingClaims, getMyClaims } from '../api/claims.js';
 import { getMyItems } from '../api/items.js';
 import { dismissMatch, getMyMatches } from '../api/matches.js';
@@ -12,14 +11,11 @@ import { PageHero } from '../components/layout/PageHero.jsx';
 import { ItemRowSkeleton } from '../components/skeletons/ItemRowSkeleton.jsx';
 import { MatchListSkeleton } from '../components/skeletons/MatchListSkeleton.jsx';
 import { TableSkeleton } from '../components/skeletons/TableSkeleton.jsx';
-import { Button } from '../components/ui/Button.jsx';
-import { ConfirmDialog } from '../components/ui/ConfirmDialog.jsx';
 import { EmptyState } from '../components/ui/EmptyState.jsx';
 import { ErrorState } from '../components/ui/ErrorState.jsx';
 import { RefCode } from '../components/ui/RefCode.jsx';
 import { StatusLabel } from '../components/ui/StatusLabel.jsx';
 import { Tabs } from '../components/ui/Tabs.jsx';
-import { TextField } from '../components/ui/TextField.jsx';
 import { useAuth } from '../context/useAuth.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
@@ -29,18 +25,12 @@ import styles from './MyActivity.module.css';
 const TAB_IDS = ['reports', 'matches', 'claims-mine', 'claims-incoming', 'notifications'];
 
 export function MyActivity() {
-  useDocumentTitle('Student portal');
-  const { user, setUnreadCount, refresh } = useAuth();
-  const navigate = useNavigate();
+  useDocumentTitle('My activity');
+  const { user, setUnreadCount } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = searchParams.get('tab');
   const activeTab = TAB_IDS.includes(urlTab) ? urlTab : 'reports';
   const [dismissingId, setDismissingId] = useState('');
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [deletingAccount, setDeletingAccount] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
-  const [deletePassword, setDeletePassword] = useState('');
-  const [deleteDialogError, setDeleteDialogError] = useState('');
 
   const myItems = useAsync(getMyItems, []);
   const myMatches = useAsync(getMyMatches, []);
@@ -82,29 +72,6 @@ export function MyActivity() {
     }
   }
 
-  async function handleDeleteAccount() {
-    if (!deletePassword) {
-      setDeleteDialogError('Enter your current password to confirm account deletion.');
-      return;
-    }
-    setDeletingAccount(true);
-    setDeleteError('');
-    setDeleteDialogError('');
-    try {
-      await deleteMe(deletePassword);
-      setDeleteDialogOpen(false);
-      setDeletePassword('');
-      await refresh();
-      navigate('/', { replace: true });
-    } catch (err) {
-      setDeleteDialogError(
-        err?.fields?.password || err.message || 'Could not delete your account.'
-      );
-    } finally {
-      setDeletingAccount(false);
-    }
-  }
-
   const myReportsList = myItems.data?.items || [];
   const openReportCount = myReportsList.filter((item) =>
     ['open', 'matched', 'claim-pending'].includes(item.status)
@@ -136,7 +103,7 @@ export function MyActivity() {
   return (
     <div className={styles.page}>
       <PageHero
-        title="Student portal"
+        title="My activity"
         subtitle={`Signed in as ${user?.name || 'User'} (${user?.email || ''}).`}
         size="sm"
       />
@@ -164,26 +131,7 @@ export function MyActivity() {
                 <span className={styles.summaryLabel}>Pending claims</span>
               </div>
             </div>
-
-            <Button
-              size="sm"
-              variant="danger"
-              onClick={() => {
-                setDeleteError('');
-                setDeleteDialogError('');
-                setDeletePassword('');
-                setDeleteDialogOpen(true);
-              }}
-            >
-              Delete my account
-            </Button>
           </div>
-
-          {deleteError && (
-            <div role="alert" className={styles.deleteError}>
-              {deleteError}
-            </div>
-          )}
 
           <Tabs tabs={tabs} activeTab={activeTab} onChange={handleTabChange} />
 
@@ -224,14 +172,27 @@ export function MyActivity() {
               ) : (
                 <div className={styles.matchList}>
                   {myMatches.data.matches.map((match) => {
-                    const currentItemId = myItemIdSet.has(match.lostItem?._id)
-                      ? match.lostItem._id
-                      : match.foundItem?._id;
+                    const isUserLost = Boolean(
+                      match.lostItem?.isOwner || myItemIdSet.has(match.lostItem?._id)
+                    );
+                    const userItem = isUserLost ? match.lostItem : match.foundItem;
+                    const currentItemId = userItem?._id;
+                    const belongsToLabel = userItem
+                      ? `For your ${isUserLost ? 'lost' : 'found'} report: ${userItem.title} (${userItem.refCode})`
+                      : '';
+                    const canClaim = Boolean(
+                      isUserLost &&
+                        match.foundItem &&
+                        ['open', 'matched', 'claim-pending'].includes(match.foundItem.status) &&
+                        !match.foundItem.isOwner
+                    );
                     return (
                       <MatchBreakdown
                         key={match._id}
                         match={match}
                         currentItemId={currentItemId}
+                        belongsToLabel={belongsToLabel}
+                        claimTo={canClaim ? `/items/${match.foundItem._id}/claim` : ''}
                         dismissing={dismissingId === match._id}
                         onDismiss={handleDismissMatch}
                       />
@@ -380,37 +341,6 @@ export function MyActivity() {
           )}
         </div>
       </div>
-
-      <ConfirmDialog
-        open={deleteDialogOpen}
-        title="Delete my account"
-        message="This closes your open reports, withdraws your active claims, and deletes your account permanently."
-        confirmLabel="Delete my account"
-        confirmVariant="danger"
-        busy={deletingAccount}
-        onConfirm={handleDeleteAccount}
-        onCancel={() => {
-          if (!deletingAccount) {
-            setDeleteDialogOpen(false);
-            setDeletePassword('');
-            setDeleteDialogError('');
-          }
-        }}
-      >
-        <TextField
-          label="Current password"
-          type="password"
-          required
-          autoComplete="current-password"
-          placeholder="Enter your password to confirm"
-          value={deletePassword}
-          onChange={(e) => {
-            setDeletePassword(e.target.value);
-            if (deleteDialogError) setDeleteDialogError('');
-          }}
-          error={deleteDialogError}
-        />
-      </ConfirmDialog>
     </div>
   );
 }

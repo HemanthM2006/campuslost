@@ -17,6 +17,8 @@ export function MatchBreakdown({
   match,
   currentItemId,
   heading = '',
+  belongsToLabel = '',
+  claimTo = '',
   onDismiss,
   dismissing = false,
 }) {
@@ -93,6 +95,8 @@ export function MatchBreakdown({
         )}
       </div>
 
+      {belongsToLabel && <p className={styles.belongsTo}>{belongsToLabel}</p>}
+
       {!isFinderReported && (
         <>
           <p className={styles.sentence}>{buildSummarySentence()}</p>
@@ -122,6 +126,11 @@ export function MatchBreakdown({
           {formatLocation(otherItem)} / <span className="mono">{formatDate(otherItem.date)}</span>
         </span>
         <div className={styles.actions}>
+          {claimTo && (
+            <Button size="sm" variant="primary" to={claimTo}>
+              Claim this
+            </Button>
+          )}
           <Button size="sm" to={`/items/${otherItem._id}`}>
             View item
           </Button>

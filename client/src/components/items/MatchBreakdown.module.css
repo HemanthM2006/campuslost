@@ -70,6 +70,13 @@
   color: var(--ink-2);
 }
 
+.belongsTo {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
 .bars {
   display: flex;
   flex-direction: column;

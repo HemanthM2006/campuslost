@@ -154,7 +154,7 @@ export function AdminLogin() {
               </Button>
 
               <p className={styles.switchLine}>
-                Student or staff? <Link to="/login">Sign in at the Student portal</Link>
+                Student or staff? <Link to="/login">Sign in to My activity</Link>
               </p>
             </form>
           </section>
