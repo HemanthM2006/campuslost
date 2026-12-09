@@ -13,8 +13,11 @@ export function PageLayout() {
   return (
     <HeroContext.Provider value={contextValue}>
       <div className={styles.shell}>
+        <a href="#main" className="skipLink">
+          Skip to content
+        </a>
         <Header />
-        <main className={styles.mainHero}>
+        <main id="main" tabIndex={-1} className={styles.mainHero}>
           <Outlet />
         </main>
         <Footer />

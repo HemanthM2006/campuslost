@@ -59,6 +59,14 @@
   color: var(--ink);
 }
 
+.stepTitleLong {
+  display: inline;
+}
+
+.stepTitleShort {
+  display: none;
+}
+
 .stepNum {
   display: inline-flex;
   align-items: center;
@@ -74,13 +82,29 @@
   color: var(--ink-2);
 }
 
-.stepBtnActive .stepNum {
+.stepBtnActive .stepTitleLong {
+  display: inline;
+}
+
+.stepTitleShort {
+  display: none;
+}
+
+.stepNum {
   background-color: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
 }
 
-.stepBtnDone .stepNum {
+.stepBtnDone .stepTitleLong {
+  display: inline;
+}
+
+.stepTitleShort {
+  display: none;
+}
+
+.stepNum {
   background-color: var(--navy-900);
   border-color: var(--navy-900);
   color: var(--navy-ink);
@@ -162,6 +186,15 @@
   font-weight: 600;
   color: var(--ink);
   padding: 0;
+}
+
+.categoryLegendNote {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-xs);
+  color: var(--ink-2);
 }
 
 .categoryGrid {
@@ -590,6 +623,21 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .categoryTile {
+    min-height: 60px;
+    padding: 6px 4px;
+    gap: 4px;
+  }
+
+  .tileIconWrap {
+    width: 28px;
+    height: 28px;
+  }
+
+  .tileLabel {
+    font-size: 11px;
+  }
+
   .custodyGrid {
     grid-template-columns: 1fr;
   }
@@ -616,11 +664,29 @@
   }
 }
 
-@media (max-width: 420px) {
-  .categoryGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 520px) {
+  .stepList {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: var(--space-1);
   }
 
+  .stepBtn {
+    white-space: nowrap;
+    min-height: 44px;
+    padding: 4px;
+  }
+
+  .stepTitleLong {
+    display: none;
+  }
+
+  .stepTitleShort {
+    display: inline;
+  }
+}
+
+@media (max-width: 420px) {
   .dateButtons {
     grid-template-columns: 1fr 1fr;
   }

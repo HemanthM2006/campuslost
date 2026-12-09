@@ -11,15 +11,24 @@
 }
 
 .heroBack {
+  display: inline-flex;
+  align-items: center;
   color: var(--navy-ink-2);
   font-size: var(--text-sm);
   font-weight: 600;
   text-decoration: none;
-  padding: 2px var(--space-2);
+  padding: 6px var(--space-3);
   border: 1px solid var(--navy-border);
   border-radius: var(--radius-sm);
   background-color: rgba(255, 255, 255, 0.08);
   transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+@media (max-width: 820px), (pointer: coarse) {
+  .heroBack {
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+  }
 }
 
 .heroBack:hover {

@@ -1,8 +1,9 @@
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { listItems } from '../api/items.js';
-import { getDemoMatch } from '../api/matches.js';
+import { getIncomingClaims } from '../api/claims.js';
+import { getMyItems, listItems } from '../api/items.js';
+import { getDemoMatch, getMyMatches } from '../api/matches.js';
 import { getPublicStats } from '../api/meta.js';
 import { ItemList } from '../components/items/ItemList.jsx';
 import { MatchBreakdown } from '../components/items/MatchBreakdown.jsx';
@@ -14,6 +15,7 @@ import { ErrorState } from '../components/ui/ErrorState.jsx';
 import { RefCode } from '../components/ui/RefCode.jsx';
 import { StatusLabel } from '../components/ui/StatusLabel.jsx';
 import { useMeta } from '../context/MetaContext.jsx';
+import { useAuth } from '../context/useAuth.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { formatDate } from '../utils/format.js';
@@ -57,10 +59,25 @@ export function Home() {
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
   const { desk, formatLocation } = useMeta();
+  const { user } = useAuth();
+  const userId = user?._id || null;
 
   const recentFound = useAsync(() => listItems({ type: 'found', limit: 6, sort: 'newest' }), []);
   const demoMatchState = useAsync(getDemoMatch, []);
   const publicStats = useAsync(getPublicStats, []);
+  const myActivityState = useAsync(
+    () =>
+      userId
+        ? Promise.all([getMyItems(), getMyMatches(), getIncomingClaims()]).then(
+            ([itemsRes, matchesRes, claimsRes]) => ({
+              items: itemsRes?.items || [],
+              matches: matchesRes?.matches || [],
+              claims: claimsRes?.claims || [],
+            })
+          )
+        : Promise.resolve({ items: [], matches: [], claims: [] }),
+    [userId]
+  );
 
   function handleSearch(e) {
     e.preventDefault();
@@ -72,6 +89,14 @@ export function Home() {
   const activeMatch = demoMatch || STATIC_EXAMPLE_MATCH;
   const isLiveExample = Boolean(demoMatch);
   const stats = publicStats.data || null;
+
+  const openReportsCount = (myActivityState.data?.items || []).filter((item) =>
+    ['open', 'matched', 'claim-pending'].includes(item.status)
+  ).length;
+  const newMatchesCount = (myActivityState.data?.matches || []).length;
+  const waitingClaimsCount = (myActivityState.data?.claims || []).filter(
+    (claim) => claim.status === 'pending'
+  ).length;
 
   return (
     <div className={styles.page}>
@@ -112,6 +137,39 @@ export function Home() {
             </Button>
           </form>
         </section>
+
+        {user && (
+          <section aria-labelledby="your-activity-heading" className={styles.activityStrip}>
+            <div className={styles.sectionHead}>
+              <h2 id="your-activity-heading" className={styles.activityHeading}>
+                Your activity
+              </h2>
+              <Link to="/me" className={styles.seeAll}>
+                Open My activity
+              </Link>
+            </div>
+            <div className={styles.activityLinks}>
+              <Link to="/me?tab=reports" className={styles.activityStatLink}>
+                <span className={styles.activityNum}>
+                  {myActivityState.loading ? '...' : openReportsCount}
+                </span>
+                <span className={styles.activityLabel}>Open reports</span>
+              </Link>
+              <Link to="/me?tab=matches" className={styles.activityStatLink}>
+                <span className={styles.activityNum}>
+                  {myActivityState.loading ? '...' : newMatchesCount}
+                </span>
+                <span className={styles.activityLabel}>New matches</span>
+              </Link>
+              <Link to="/me?tab=claims-incoming" className={styles.activityStatLink}>
+                <span className={styles.activityNum}>
+                  {myActivityState.loading ? '...' : waitingClaimsCount}
+                </span>
+                <span className={styles.activityLabel}>Claims waiting on you</span>
+              </Link>
+            </div>
+          </section>
+        )}
 
         <section aria-labelledby="recent-heading" className={styles.card}>
           <div className={styles.sectionHead}>

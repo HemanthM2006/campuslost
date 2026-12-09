@@ -71,17 +71,18 @@ export function serializeItem(itemDoc, viewer = null, { includeHiddenDetail = fa
     obj.reporter.name = formatShortName(obj.reporter.name);
   }
 
+  const rawImages = Array.isArray(obj.images) ? obj.images : [];
   const isHiddenSensitiveFound = Boolean(obj.isSensitive && obj.type === 'found' && !isOwner && !isAdmin);
   if (isHiddenSensitiveFound) {
     obj.title = publicTitle(obj, viewer);
     obj.images = [];
-    obj.imagesHidden = true;
+    obj.imagesHidden = rawImages.length > 0;
     obj.color = '';
     obj.brand = '';
     obj.description = '';
     obj.detailsHidden = true;
   } else {
-    obj.images = Array.isArray(obj.images) ? obj.images : [];
+    obj.images = rawImages;
     obj.imagesHidden = false;
     obj.detailsHidden = false;
   }

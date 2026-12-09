@@ -61,6 +61,9 @@ export function AdminLogin() {
 
   return (
     <div className={styles.page}>
+      <a href="#main" className="skipLink">
+        Skip to content
+      </a>
       <header className={styles.topBar}>
         <div className={styles.topBarInner}>
           <Link to="/" className={styles.topBrand}>
@@ -88,7 +91,7 @@ export function AdminLogin() {
         <div aria-hidden="true" className={styles.heroFade} />
       </div>
 
-      <main className={styles.container}>
+      <main id="main" tabIndex={-1} className={styles.container}>
         <div className={styles.splitCard}>
           <aside aria-label="Security desk information" className={styles.mapPanel}>
             <MapBackdrop variant="panel" />

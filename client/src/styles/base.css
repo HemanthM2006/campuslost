@@ -72,6 +72,32 @@ textarea {
   outline: none;
 }
 
+.skipLink {
+  position: fixed;
+  top: -120px;
+  left: var(--space-4);
+  z-index: 200;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px var(--space-4);
+  background-color: var(--navy-900);
+  color: var(--navy-ink);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow-lg);
+}
+
+.skipLink:focus {
+  top: var(--space-3);
+  color: var(--navy-ink);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

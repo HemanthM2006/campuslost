@@ -76,6 +76,9 @@ export function AdminPortalLayout({ activeSection, onSelectSection, counts = {},
 
   return (
     <div className={styles.shell}>
+      <a href="#main" className="skipLink">
+        Skip to content
+      </a>
       <aside className={styles.sidebar}>
         <MapBackdrop variant="sidebar" showPins={false} />
         <div className={styles.sidebarInner}>
@@ -112,7 +115,7 @@ export function AdminPortalLayout({ activeSection, onSelectSection, counts = {},
         )}
       </aside>
 
-      <main className={styles.workspace}>
+      <main id="main" tabIndex={-1} className={styles.workspace}>
         <div className={styles.workspaceInner}>{children}</div>
       </main>
     </div>

@@ -10,7 +10,7 @@ import styles from './ItemCard.module.css';
 export function ItemCard({ item }) {
   const { formatLocation } = useMeta();
   const sensitive = Boolean(item.isSensitive || item.imagesHidden || item.detailsHidden);
-  const hidePhoto = Boolean(item.imagesHidden || item.detailsHidden);
+  const hidePhoto = Boolean(item.imagesHidden);
   const photo = !hidePhoto ? item.images?.[0] : null;
   const tint = getCategoryTint(item.category, sensitive);
   const locationText = formatLocation(item);
@@ -45,7 +45,7 @@ export function ItemCard({ item }) {
           <StatusLabel status={item.type} variant="solid" />
         </span>
 
-        {sensitive && (
+        {Boolean(item.imagesHidden) && (
           <span className={styles.lockBadge} title="Photo hidden to protect owner">
             <Lock size={12} strokeWidth={2} aria-hidden="true" />
             <span>Photo hidden</span>

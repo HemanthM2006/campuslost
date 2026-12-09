@@ -12,6 +12,7 @@ const { Notification } = await import('../src/models/Notification.js');
 const { User } = await import('../src/models/User.js');
 const { ensureAdminUser } = await import('../src/services/adminBootstrap.js');
 const { findMatchesFor } = await import('../src/services/matchService.js');
+const { serializeItem } = await import('../src/utils/serialize.js');
 
 let clientCounter = 10;
 
@@ -344,10 +345,26 @@ test('6. sensitive item hides color/brand/description and reporter last name fro
   const anonView = await anon.request(`/items/${wallet._id}`);
   assert.equal(anonView.status, 200);
   assert.equal(anonView.data.item.detailsHidden, true);
+  assert.equal(anonView.data.item.imagesHidden, false);
   assert.equal(anonView.data.item.color, '');
   assert.equal(anonView.data.item.brand, '');
   assert.equal(anonView.data.item.description, '');
   assert.equal(anonView.data.item.reporter.name, 'Ananya R.');
+
+  const serializedWithPhoto = serializeItem(
+    {
+      _id: '507f1f77bcf86cd799439011',
+      type: 'found',
+      isSensitive: true,
+      category: 'wallet',
+      zone: 'library',
+      title: 'Leather wallet',
+      images: [{ path: '/uploads/wallet.jpg', alt: 'Wallet photo' }],
+    },
+    null
+  );
+  assert.equal(serializedWithPhoto.imagesHidden, true);
+  assert.deepEqual(serializedWithPhoto.images, []);
 
   const strangerView = await stranger.request(`/items/${wallet._id}`);
   assert.equal(strangerView.data.item.detailsHidden, true);

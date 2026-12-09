@@ -129,6 +129,62 @@
   font-weight: 600;
 }
 
+.activityStrip {
+  padding: var(--space-4) var(--space-5);
+  background-color: var(--card-surface);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.activityHeading {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.activityLinks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.activityStatLink {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--surface);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  color: var(--ink);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.activityStatLink:hover {
+  border-color: var(--accent);
+  background-color: var(--surface-hover);
+  color: var(--ink);
+}
+
+.activityNum {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.activityLabel {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
 .demoPair {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -261,6 +317,15 @@
   }
 }
 
+@media (max-width: 820px), (pointer: coarse) {
+  .seeAll {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: var(--space-2) 0;
+  }
+}
+
 @media (max-width: 640px) {
   .container {
     padding: 0 var(--space-4) var(--space-5);
@@ -268,8 +333,13 @@
 
   .floatingSearchCard,
   .card,
+  .activityStrip,
   .statsCard {
     padding: var(--space-4);
+  }
+
+  .activityLinks {
+    grid-template-columns: 1fr;
   }
 
   .searchForm {

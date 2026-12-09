@@ -24,15 +24,15 @@ import { SearchableLocationSelect } from './SearchableLocationSelect.jsx';
 import styles from './ItemForm.module.css';
 
 const STEPS_CREATE = [
-  { id: 1, title: 'What' },
-  { id: 2, title: 'Where & when' },
-  { id: 3, title: 'Photo & submit' },
+  { id: 1, title: 'What', shortTitle: 'What' },
+  { id: 2, title: 'Where & when', shortTitle: 'Where' },
+  { id: 3, title: 'Photo & submit', shortTitle: 'Submit' },
 ];
 
 const STEPS_EDIT = [
-  { id: 1, title: 'What' },
-  { id: 2, title: 'Where & when' },
-  { id: 3, title: 'Review & save' },
+  { id: 1, title: 'What', shortTitle: 'What' },
+  { id: 2, title: 'Where & when', shortTitle: 'Where' },
+  { id: 3, title: 'Review & save', shortTitle: 'Save' },
 ];
 
 const STEP1_FIELDS = new Set(['category', 'title', 'description', 'color', 'brand']);
@@ -339,7 +339,8 @@ export function ItemForm({
                   <span className={styles.stepNum}>
                     {isDone ? <Check size={12} strokeWidth={2.5} aria-hidden="true" /> : s.id}
                   </span>
-                  <span>{s.title}</span>
+                  <span className={styles.stepTitleLong}>{s.title}</span>
+                  <span className={styles.stepTitleShort}>{s.shortTitle}</span>
                 </button>
               </div>
             );
@@ -374,6 +375,10 @@ export function ItemForm({
 
           <fieldset className={styles.categoryFieldset}>
             <legend className={styles.fieldLegend}>Category</legend>
+            <p className={styles.categoryLegendNote}>
+              <Lock size={13} strokeWidth={2} aria-hidden="true" />
+              <span>Sensitive: handed to the Security desk</span>
+            </p>
             <div role="radiogroup" aria-label="Item category" className={styles.categoryGrid}>
               {categories.map((c) => {
                 const selected = values.category === c.id;
