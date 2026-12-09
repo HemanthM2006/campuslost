@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Claim } from '../models/Claim.js';
 import { Item } from '../models/Item.js';
 import { Match } from '../models/Match.js';
@@ -205,6 +206,7 @@ export const getIncomingClaims = asyncHandler(async (req, res) => {
 
 export const getClaim = asyncHandler(async (req, res, next) => {
   const doc = await Claim.findById(req.params.id)
+    .select('+handoverCode')
     .populate({
       path: 'item',
       select: '+hiddenDetail',
@@ -228,7 +230,13 @@ export const getClaim = asyncHandler(async (req, res, next) => {
     return next(new AppError('Not authorized to view this claim', 403));
   }
 
+  const rawCode = doc.handoverCode;
   const claim = doc.toObject();
+  delete claim.handoverCode;
+  claim.handoverRequired = Boolean(rawCode && !isAdminOnlyItem(doc.item));
+  if (isClaimant && claim.status === 'approved' && rawCode) {
+    claim.handoverCode = rawCode;
+  }
   claim.item = serializeItem(doc.item, req.user, { includeHiddenDetail: true });
   return res.json({ claim });
 });
@@ -347,14 +355,21 @@ export const decideClaim = asyncHandler(async (req, res, next) => {
       return next(new AppError('Another claim is already approved for this item', 409));
     }
 
+    const approvalUpdate = {
+      status: 'approved',
+      reviewedBy: req.user._id,
+      reviewNote: note.trim(),
+      handoverAttempts: 0,
+      handoverLockedUntil: null,
+    };
+    if (!adminOnly) {
+      approvalUpdate.handoverCode = String(crypto.randomInt(1000, 10000));
+    }
+
     const updatedClaim = await Claim.findOneAndUpdate(
       { _id: claim._id, status: 'pending' },
       {
-        $set: {
-          status: 'approved',
-          reviewedBy: req.user._id,
-          reviewNote: note.trim(),
-        },
+        $set: approvalUpdate,
       },
       { returnDocument: 'after' }
     );
@@ -381,7 +396,9 @@ export const decideClaim = asyncHandler(async (req, res, next) => {
       meta: { itemId: item._id, note: updatedClaim.reviewNote },
     });
 
-    return res.json({ claim: updatedClaim });
+    const safeClaim = updatedClaim.toObject();
+    delete safeClaim.handoverCode;
+    return res.json({ claim: safeClaim });
   }
 
   const updatedClaim = await Claim.findOneAndUpdate(
@@ -420,7 +437,7 @@ export const decideClaim = asyncHandler(async (req, res, next) => {
 });
 
 export const completeClaim = asyncHandler(async (req, res, next) => {
-  const claim = await Claim.findById(req.params.id).populate('item');
+  const claim = await Claim.findById(req.params.id).select('+handoverCode').populate('item');
   if (!claim) {
     return next(new AppError('Claim not found', 404));
   }
@@ -432,8 +449,9 @@ export const completeClaim = asyncHandler(async (req, res, next) => {
 
   const isAdmin = req.user.role === 'admin';
   const isFinder = item.reporter.toString() === req.user._id.toString();
+  const adminOnly = isAdminOnlyItem(item);
 
-  if (isAdminOnlyItem(item) && !isAdmin) {
+  if (adminOnly && !isAdmin) {
     return next(
       new AppError(
         'Only the Security desk can complete handovers for sensitive or desk-held items',
@@ -449,9 +467,45 @@ export const completeClaim = asyncHandler(async (req, res, next) => {
     return next(new AppError('This claim was already updated. Refresh and try again.', 409));
   }
 
+  if (!isAdmin && !adminOnly && claim.handoverCode) {
+    const now = Date.now();
+    if (claim.handoverLockedUntil && claim.handoverLockedUntil.getTime() > now) {
+      return next(
+        new AppError('Too many attempts. Try again in 15 minutes.', 429, {
+          code: 'Too many attempts. Try again in 15 minutes.',
+        })
+      );
+    }
+
+    const submittedCode = String(req.body?.code || '').trim();
+    if (submittedCode !== claim.handoverCode) {
+      const priorAttempts =
+        claim.handoverLockedUntil && claim.handoverLockedUntil.getTime() <= now
+          ? 0
+          : claim.handoverAttempts || 0;
+      const nextAttempts = priorAttempts + 1;
+      const update = { handoverAttempts: nextAttempts };
+      if (nextAttempts >= 5) {
+        update.handoverLockedUntil = new Date(now + 15 * 60 * 1000);
+      } else {
+        update.handoverLockedUntil = null;
+      }
+      await Claim.updateOne({ _id: claim._id, status: 'approved' }, { $set: update });
+
+      return next(
+        new AppError("That code doesn't match", 400, {
+          code: "That code doesn't match",
+        })
+      );
+    }
+  }
+
   const updatedClaim = await Claim.findOneAndUpdate(
     { _id: claim._id, status: 'approved' },
-    { $set: { status: 'completed' } },
+    {
+      $set: { status: 'completed', handoverAttempts: 0, handoverLockedUntil: null },
+      $unset: { handoverCode: '' },
+    },
     { returnDocument: 'after' }
   );
   if (!updatedClaim) {

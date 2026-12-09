@@ -84,7 +84,10 @@ router.post(
 router.post(
   '/:id/complete',
   requireAuth,
-  [param('id').isMongoId().withMessage('Invalid claim id')],
+  [
+    param('id').isMongoId().withMessage('Invalid claim id'),
+    body('code').optional().isString().trim().isLength({ max: 12 }),
+  ],
   validate,
   completeClaim
 );

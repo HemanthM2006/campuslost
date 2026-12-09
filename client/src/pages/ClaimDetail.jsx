@@ -17,6 +17,7 @@ import { EmptyState } from '../components/ui/EmptyState.jsx';
 import { ErrorState } from '../components/ui/ErrorState.jsx';
 import { StatusLabel } from '../components/ui/StatusLabel.jsx';
 import { TextArea } from '../components/ui/TextArea.jsx';
+import { TextField } from '../components/ui/TextField.jsx';
 import { useAuth } from '../context/useAuth.js';
 import { useMeta } from '../context/MetaContext.jsx';
 import { useAsync } from '../hooks/useAsync.js';
@@ -44,6 +45,8 @@ export function ClaimDetail() {
   const [busyAction, setBusyAction] = useState('');
   const [actionError, setActionError] = useState('');
   const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false);
+  const [completeCode, setCompleteCode] = useState('');
+  const [completeCodeError, setCompleteCodeError] = useState('');
 
   const claimStatus = claim?.status;
 
@@ -129,6 +132,7 @@ export function ClaimDetail() {
   const showAdminNoticeForFinder =
     ['pending', 'approved'].includes(claim.status) && adminOnly && isFinder && !isAdmin;
   const canComplete = claim.status === 'approved' && (isAdmin || (!adminOnly && isFinder));
+  const needsHandoverCode = Boolean(!isAdmin && !adminOnly && claim.handoverRequired !== false);
   const canWithdraw = ['pending', 'approved'].includes(claim.status) && isClaimant;
   const canReply = ['pending', 'approved'].includes(claim.status);
 
@@ -151,15 +155,25 @@ export function ClaimDetail() {
   }
 
   async function handleComplete() {
+    if (needsHandoverCode && !/^\d{4}$/.test(completeCode.trim())) {
+      setCompleteCodeError('Enter the 4-digit handover code shown to the claimant.');
+      return;
+    }
     setBusyAction('complete');
     setActionError('');
+    setCompleteCodeError('');
     try {
-      await completeClaim(claim._id);
+      await completeClaim(claim._id, needsHandoverCode ? completeCode.trim() : undefined);
       setCompleteConfirmOpen(false);
+      setCompleteCode('');
       await reload();
     } catch (err) {
-      setActionError(err.message || 'Could not complete handover.');
-      setCompleteConfirmOpen(false);
+      if (needsHandoverCode && (err?.status === 400 || err?.status === 429)) {
+        setCompleteCodeError(err?.fields?.code || err.message || "That code doesn't match");
+      } else {
+        setActionError(err.message || 'Could not complete handover.');
+        setCompleteConfirmOpen(false);
+      }
     } finally {
       setBusyAction('');
     }
@@ -258,11 +272,25 @@ export function ClaimDetail() {
           </div>
         </section>
 
-        {(canDecide || showAdminNoticeForFinder || canComplete || canWithdraw) && (
+        {(canDecide ||
+          showAdminNoticeForFinder ||
+          canComplete ||
+          canWithdraw ||
+          (isClaimant && claim.status === 'approved' && claim.handoverCode)) && (
           <section aria-labelledby="actions-heading" className={styles.card}>
             <h2 id="actions-heading" className={styles.sectionHeading}>
               Actions
             </h2>
+
+            {isClaimant && claim.status === 'approved' && claim.handoverCode && (
+              <div className={styles.handoverCodeBox}>
+                <p className={styles.handoverCodeText}>
+                  Your handover code:{' '}
+                  <strong className={styles.handoverCodeDigits}>{claim.handoverCode}</strong>. Show
+                  this to the finder when you collect your item.
+                </p>
+              </div>
+            )}
 
             {actionError && (
               <div role="alert" className={styles.errorText}>
@@ -312,7 +340,11 @@ export function ClaimDetail() {
                 <Button
                   variant="primary"
                   disabled={Boolean(busyAction)}
-                  onClick={() => setCompleteConfirmOpen(true)}
+                  onClick={() => {
+                    setCompleteCode('');
+                    setCompleteCodeError('');
+                    setCompleteConfirmOpen(true);
+                  }}
                 >
                   {busyAction === 'complete' ? 'Updating...' : 'Mark as returned'}
                 </Button>
@@ -350,8 +382,34 @@ export function ClaimDetail() {
         confirmVariant="primary"
         busy={busyAction === 'complete'}
         onConfirm={handleComplete}
-        onCancel={() => setCompleteConfirmOpen(false)}
-      />
+        onCancel={() => {
+          if (!busyAction) {
+            setCompleteConfirmOpen(false);
+            setCompleteCode('');
+            setCompleteCodeError('');
+          }
+        }}
+      >
+        {needsHandoverCode && (
+          <TextField
+            label="4-digit handover code"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={4}
+            required
+            hideRequiredLabel
+            placeholder="e.g. 4821"
+            helper="Ask the claimant for the 4-digit code shown on their claim page."
+            value={completeCode}
+            onChange={(e) => {
+              setCompleteCode(e.target.value.replace(/\D/g, '').slice(0, 4));
+              if (completeCodeError) setCompleteCodeError('');
+            }}
+            error={completeCodeError}
+          />
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

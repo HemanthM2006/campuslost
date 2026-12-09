@@ -24,8 +24,11 @@ export function decideClaim(id, payload) {
   return apiRequest(`/claims/${id}/decision`, { method: 'POST', body: payload });
 }
 
-export function completeClaim(id) {
-  return apiRequest(`/claims/${id}/complete`, { method: 'POST' });
+export function completeClaim(id, code) {
+  return apiRequest(`/claims/${id}/complete`, {
+    method: 'POST',
+    body: code !== undefined ? { code } : {},
+  });
 }
 
 export function withdrawClaim(id) {

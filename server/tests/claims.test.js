@@ -707,9 +707,12 @@ test('claim without lostItem auto-links unique active Match and marks lost item 
     body: { decision: 'approve' },
   });
   assert.equal(approveRes.status, 200);
+  const claimantClaimView = await loser.client.request(`/claims/${claim._id}`);
+  assert.match(claimantClaimView.data.claim.handoverCode, /^\d{4}$/);
 
   const completeRes = await finder.client.request(`/claims/${claim._id}/complete`, {
     method: 'POST',
+    body: { code: claimantClaimView.data.claim.handoverCode },
   });
   assert.equal(completeRes.status, 200);
 
@@ -743,8 +746,10 @@ test('claim without lostItem auto-links unique active Match and marks lost item 
     method: 'POST',
     body: { decision: 'approve' },
   });
+  const unlinkedClaimView = await loser.client.request(`/claims/${unlinkedClaim._id}`);
   const unlinkedComplete = await finder.client.request(`/claims/${unlinkedClaim._id}/complete`, {
     method: 'POST',
+    body: { code: unlinkedClaimView.data.claim.handoverCode },
   });
   assert.equal(unlinkedComplete.status, 200);
   const unlinkedNotifs = await Notification.find({
@@ -1161,4 +1166,131 @@ test('profile update ignores email/role and change-password keeps current sessio
     body: { currentPassword: adminPassword, newPassword: 'AnotherPassword123!' },
   });
   assert.equal(adminChange.status, 403);
+});
+
+test('handover code completes on match, rejects wrong codes, locks after 5 tries, stays hidden from finder/strangers, and allows legacy claims', async () => {
+  const { client: finder } = await registerAndLogin('Code Finder', 'code-finder');
+  const { client: claimant, user: claimantUser } = await registerAndLogin(
+    'Code Claimant',
+    'code-claimant'
+  );
+  const { client: stranger } = await registerAndLogin('Code Stranger', 'code-stranger');
+  const { client: admin } = await loginAdmin();
+
+  const itemA = await createFoundItem(finder, {
+    category: 'umbrella',
+    title: 'Navy automatic umbrella',
+    heldAt: 'with-finder',
+  });
+  const claimA = await submitClaim(claimant, itemA._id);
+
+  // Pending claim has no handoverCode yet
+  const pendingClaimantView = await claimant.request(`/claims/${claimA._id}`);
+  assert.equal(pendingClaimantView.data.claim.handoverCode, undefined);
+
+  // Approval generates code internally without exposing it to the finder
+  const approveRes = await finder.request(`/claims/${claimA._id}/decision`, {
+    method: 'POST',
+    body: { decision: 'approve' },
+  });
+  assert.equal(approveRes.status, 200);
+  assert.equal(approveRes.data.claim.handoverCode, undefined);
+
+  // Claimant sees 4-digit handoverCode while approved; finder, admin, and stranger do not
+  const claimantApprovedView = await claimant.request(`/claims/${claimA._id}`);
+  const code = claimantApprovedView.data.claim.handoverCode;
+  assert.match(code, /^\d{4}$/);
+
+  const finderApprovedView = await finder.request(`/claims/${claimA._id}`);
+  assert.equal(finderApprovedView.data.claim.handoverCode, undefined);
+  assert.equal(finderApprovedView.data.claim.handoverRequired, true);
+
+  const adminApprovedView = await admin.request(`/claims/${claimA._id}`);
+  assert.equal(adminApprovedView.data.claim.handoverCode, undefined);
+
+  const strangerView = await stranger.request(`/claims/${claimA._id}`);
+  assert.equal(strangerView.status, 403);
+
+  // Notification to claimant does NOT contain the code
+  const approvalNotif = await Notification.findOne({
+    user: claimantUser._id,
+    kind: 'decision',
+    link: `/claims/${claimA._id}`,
+  }).lean();
+  assert.equal(approvalNotif.text.includes(code), false);
+
+  // Wrong code is rejected with 400 and counted
+  const wrongCode = code === '9999' ? '1111' : '9999';
+  const wrongTry1 = await finder.request(`/claims/${claimA._id}/complete`, {
+    method: 'POST',
+    body: { code: wrongCode },
+  });
+  assert.equal(wrongTry1.status, 400);
+  const afterTry1 = await Claim.findById(claimA._id).lean();
+  assert.equal(afterTry1.handoverAttempts, 1);
+
+  // Correct code completes claim and resets attempts
+  const goodComplete = await finder.request(`/claims/${claimA._id}/complete`, {
+    method: 'POST',
+    body: { code },
+  });
+  assert.equal(goodComplete.status, 200);
+  assert.equal(goodComplete.data.claim.status, 'completed');
+  assert.equal(goodComplete.data.claim.handoverAttempts, 0);
+
+  // Completed claim no longer returns handoverCode to claimant
+  const claimantCompletedView = await claimant.request(`/claims/${claimA._id}`);
+  assert.equal(claimantCompletedView.data.claim.handoverCode, undefined);
+
+  // Lockout after 5 wrong attempts
+  const itemB = await createFoundItem(finder, {
+    category: 'water-bottle',
+    title: 'Silver flask',
+    heldAt: 'with-finder',
+  });
+  const claimB = await submitClaim(claimant, itemB._id);
+  await finder.request(`/claims/${claimB._id}/decision`, {
+    method: 'POST',
+    body: { decision: 'approve' },
+  });
+  const viewB = await claimant.request(`/claims/${claimB._id}`);
+  const rightCodeB = viewB.data.claim.handoverCode;
+  const badCodeB = rightCodeB === '0000' ? '1234' : '0000';
+
+  for (let i = 0; i < 5; i += 1) {
+    const res = await finder.request(`/claims/${claimB._id}/complete`, {
+      method: 'POST',
+      body: { code: badCodeB },
+    });
+    assert.equal(res.status, 400);
+  }
+
+  // 6th attempt is locked for 15 minutes even with the right code
+  const lockedTry = await finder.request(`/claims/${claimB._id}/complete`, {
+    method: 'POST',
+    body: { code: rightCodeB },
+  });
+  assert.equal(lockedTry.status, 429);
+
+  // Legacy approved claim without handoverCode still completes without code
+  const itemC = await createFoundItem(finder, {
+    category: 'books-notes',
+    title: 'Physics notebook',
+    heldAt: 'with-finder',
+  });
+  const claimC = await submitClaim(claimant, itemC._id);
+  await finder.request(`/claims/${claimC._id}/decision`, {
+    method: 'POST',
+    body: { decision: 'approve' },
+  });
+  await Claim.updateOne({ _id: claimC._id }, { $unset: { handoverCode: '' } });
+
+  const finderLegacyView = await finder.request(`/claims/${claimC._id}`);
+  assert.equal(finderLegacyView.data.claim.handoverRequired, false);
+
+  const legacyComplete = await finder.request(`/claims/${claimC._id}/complete`, {
+    method: 'POST',
+  });
+  assert.equal(legacyComplete.status, 200);
+  assert.equal(legacyComplete.data.claim.status, 'completed');
 });

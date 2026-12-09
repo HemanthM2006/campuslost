@@ -74,6 +74,18 @@ const claimSchema = new mongoose.Schema(
       maxlength: 500,
       default: '',
     },
+    handoverCode: {
+      type: String,
+      select: false,
+    },
+    handoverAttempts: {
+      type: Number,
+      default: 0,
+    },
+    handoverLockedUntil: {
+      type: Date,
+      default: null,
+    },
     messages: {
       type: [messageSchema],
       default: [],

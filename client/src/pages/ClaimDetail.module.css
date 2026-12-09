@@ -133,6 +133,28 @@
   color: var(--ink-2);
 }
 
+.handoverCodeBox {
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--found-tint);
+  border: 1px solid var(--found);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+}
+
+.handoverCodeText {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.handoverCodeDigits {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--found);
+}
+
 .errorText {
   font-size: var(--text-sm);
   color: var(--lost);
