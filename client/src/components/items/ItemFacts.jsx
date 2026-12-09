@@ -58,26 +58,17 @@ export function ItemFacts({ item }) {
             <td>{heldAtText}</td>
           </tr>
         )}
-        {item.detailsHidden ? (
+        {!item.detailsHidden && item.color && (
           <tr>
-            <th scope="row">Details</th>
-            <td>Details hidden for security. Claim with proof of ownership at the Security desk.</td>
+            <th scope="row">Color</th>
+            <td>{item.color}</td>
           </tr>
-        ) : (
-          <>
-            {item.color && (
-              <tr>
-                <th scope="row">Color</th>
-                <td>{item.color}</td>
-              </tr>
-            )}
-            {item.brand && (
-              <tr>
-                <th scope="row">Brand</th>
-                <td>{item.brand}</td>
-              </tr>
-            )}
-          </>
+        )}
+        {!item.detailsHidden && item.brand && (
+          <tr>
+            <th scope="row">Brand</th>
+            <td>{item.brand}</td>
+          </tr>
         )}
         <tr>
           <th scope="row">Status</th>

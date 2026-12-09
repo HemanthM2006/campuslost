@@ -1,3 +1,4 @@
+import { Lock } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { closeItem, flagItem, getItem } from '../api/items.js';
@@ -189,35 +190,9 @@ export function ItemDetail() {
               ) : (
                 <PhotoFrame category={item.category} size="full" />
               )}
-              {item.isSensitive && (
-                <p className={styles.sensitiveNote}>
-                  Photos on sensitive items (ID cards, wallets, phones, keys, laptops) are hidden to
-                  protect the owner, and found items are held at the Security desk.
-                </p>
-              )}
             </div>
 
             <div className={styles.details}>
-              <ItemFacts item={item} />
-
-              <div className={styles.descBlock}>
-                <h2 className={styles.subHeading}>Description</h2>
-                {item.detailsHidden ? (
-                  <p className={styles.hiddenNotice}>
-                    Details hidden for security. Claim with proof of ownership at the Security desk.
-                  </p>
-                ) : (
-                  <p className={styles.desc}>{item.description}</p>
-                )}
-              </div>
-
-              {item.hiddenDetail && (
-                <div className={styles.hiddenDetailBox}>
-                  <h2 className={styles.subHeading}>Hidden verification detail</h2>
-                  <p className={styles.hiddenText}>{item.hiddenDetail}</p>
-                </div>
-              )}
-
               {actionError && (
                 <div role="alert" className={styles.errorText}>
                   {actionError}
@@ -302,6 +277,36 @@ export function ItemDetail() {
                   </div>
                 </form>
               )}
+
+              {item.detailsHidden && (
+                <div className={styles.securityNotice}>
+                  <Lock
+                    size={16}
+                    strokeWidth={1.75}
+                    className={styles.securityIcon}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Details hidden for security. Claim with proof of ownership at the Security desk.
+                  </span>
+                </div>
+              )}
+
+              <ItemFacts item={item} />
+
+              {!item.detailsHidden && (
+                <div className={styles.descBlock}>
+                  <h2 className={styles.subHeading}>Description</h2>
+                  <p className={styles.desc}>{item.description}</p>
+                </div>
+              )}
+
+              {item.hiddenDetail && (
+                <div className={styles.hiddenDetailBox}>
+                  <h2 className={styles.subHeading}>Hidden verification detail</h2>
+                  <p className={styles.hiddenText}>{item.hiddenDetail}</p>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -338,6 +343,20 @@ export function ItemDetail() {
           </section>
         )}
       </div>
+
+      {!isOwner && isAvailable && (item.type === 'found' || item.type === 'lost') && (
+        <div className={styles.stickyMobileBar}>
+          {item.type === 'found' ? (
+            <Button variant="primary" to={`/items/${item._id}/claim`}>
+              Start a claim
+            </Button>
+          ) : (
+            <Button variant="primary" to={`/report/found?${prefillParams.toString()}`}>
+              I found this
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

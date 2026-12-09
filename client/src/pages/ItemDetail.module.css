@@ -74,10 +74,22 @@
   gap: var(--space-3);
 }
 
-.sensitiveNote {
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--ink-2);
+.securityNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--tint-slate);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  color: var(--tint-slate-ink);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.securityIcon {
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .details {
@@ -102,12 +114,6 @@
   overflow-wrap: anywhere;
 }
 
-.hiddenNotice {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--ink-2);
-}
-
 .hiddenDetailBox {
   padding: var(--space-4);
   background-color: var(--surface);
@@ -125,16 +131,19 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-3);
-  padding-top: var(--space-2);
 }
 
 .flagLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   background: transparent;
   border: 0;
-  padding: 0;
+  padding: var(--space-2) var(--space-2);
   font-size: var(--text-sm);
   color: var(--ink-2);
   text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
@@ -174,12 +183,31 @@
   border-top: 1px solid var(--card-border);
 }
 
-@media (max-width: 640px) {
+.stickyMobileBar {
+  display: none;
+}
+
+@media (max-width: 639px) {
   .container {
     padding: 0 var(--space-4) var(--space-5);
   }
 
   .card {
     padding: var(--space-4);
+  }
+
+  .stickyMobileBar {
+    display: flex;
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    background-color: var(--card-surface);
+    border-top: 1px solid var(--card-border);
+    box-shadow: 0 -4px 16px rgba(15, 27, 45, 0.08);
+  }
+
+  .stickyMobileBar > a {
+    width: 100%;
   }
 }

@@ -50,18 +50,28 @@ export function PhotoFrame({
 
   if (imagesHidden) {
     return (
-      <div className={`${styles.placeholder} ${styles.full}`}>
-        <Lock size={24} strokeWidth={1.75} aria-hidden="true" />
-        <span className={styles.hiddenText}>Photo hidden to protect the owner</span>
+      <div className={`${styles.placeholder} ${styles.slimBand}`}>
+        <span className={styles.bandIcon} aria-hidden="true">
+          <CategoryIcon category={category} size={22} />
+        </span>
+        <div className={styles.bandCopy}>
+          <span className={styles.catLabel}>{categoryLabel(category) || 'Item'}</span>
+          <span className={styles.hiddenText}>Photo hidden to protect the owner</span>
+        </div>
+        <Lock size={16} strokeWidth={1.75} className={styles.bandLock} aria-hidden="true" />
       </div>
     );
   }
 
   if (!src) {
     return (
-      <div className={`${styles.placeholder} ${styles.full}`}>
-        <CategoryIcon category={category} size={24} />
-        <span className={styles.catLabel}>{categoryLabel(category) || 'Item'}</span>
+      <div className={`${styles.placeholder} ${styles.slimBand}`}>
+        <span className={styles.bandIcon} aria-hidden="true">
+          <CategoryIcon category={category} size={22} />
+        </span>
+        <div className={styles.bandCopy}>
+          <span className={styles.catLabel}>{categoryLabel(category) || 'Item'}</span>
+        </div>
       </div>
     );
   }
