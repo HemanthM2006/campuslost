@@ -178,3 +178,11 @@ All changes below are grouped by phase against commits on `master` in `campuslos
   - Set `document.title` to `"Report not found | CampusLost"` whenever the not-found state is displayed.
 - **Automated tests** (`server/tests/claims.test.js`):
   - Added tests covering auto-linking a matched lost report without `lostItem`, completion notice behavior for linked vs. unlinked claims, match notification text for both sides, and `forLost` linking plus ignoring invalid targets (own, closed, hidden, or found items) and deduplicating against `findMatchesFor`.
+
+## UI/UX review fixes and features
+
+### Part 1 — Sensitive found item title privacy
+- `server/src/utils/serialize.js`: Added `publicTitle(item, viewer)` returning `"<Category label> found at <Zone label>"` for sensitive found items when viewed by non-owners/non-admins, and applied it inside `serializeItem`.
+- `server/src/controllers/itemController.js`: Updated `buildSearchClauses` so non-owner/non-admin searches match sensitive found items only on category label, location (`zone` label / `locationDetail`), and `refCode` (excluding real title, description, brand, and color), and used `publicTitle(item)` when notifying claimants on report close.
+- `server/src/services/matchService.js`, `server/src/controllers/claimController.js`, `server/src/controllers/authController.js`, & `server/src/controllers/adminController.js`: Used `publicTitle` for non-finder/non-admin notifications (match notices to lost owners, claim messages/decisions/completions to claimants, account-deletion closures, and admin desk closure/handover notices).
+- `server/tests/claims.test.js`: Updated search privacy assertions and added an end-to-end test verifying generated titles for strangers, real titles for owners/admins, search exclusion for `"leather"`/`"brown"`, and generated titles in match/claim notifications.

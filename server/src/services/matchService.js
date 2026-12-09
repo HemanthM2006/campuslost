@@ -4,6 +4,7 @@ import { Item } from '../models/Item.js';
 import { Match } from '../models/Match.js';
 import { scoreMatch } from './matcher.js';
 import { notifyMany } from './notify.js';
+import { publicTitle } from '../utils/serialize.js';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const ELIGIBLE_STATUSES = ['open', 'matched'];
@@ -63,7 +64,7 @@ export async function findMatchesFor(item) {
         {
           user: lostDoc.reporter,
           kind: 'match',
-          text: `Possible match (${result.score}%): found report "${foundDoc.title}" for your lost "${lostDoc.title}"`,
+          text: `Possible match (${result.score}%): found report "${publicTitle(foundDoc)}" for your lost "${lostDoc.title}"`,
           link: `/items/${lostDoc._id}`,
         },
         {

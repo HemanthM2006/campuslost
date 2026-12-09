@@ -14,7 +14,7 @@ import { createNotification, notifyMany } from '../services/notify.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAudit } from '../utils/audit.js';
 import { generateRefCode } from '../utils/refCode.js';
-import { sanitizeUser, serializeItem } from '../utils/serialize.js';
+import { publicTitle, sanitizeUser, serializeItem } from '../utils/serialize.js';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -125,7 +125,7 @@ async function closePendingClaimsForItem(item, actorId, note = 'Closed by admin'
     activeClaims.map((c) => ({
       user: c.claimant,
       kind: 'decision',
-      text: `Your claim for "${item.title}" was closed: ${note}.`,
+      text: `Your claim for "${publicTitle(item)}" was closed: ${note}.`,
       link: `/claims/${c._id}`,
     }))
   );
@@ -584,7 +584,7 @@ export const markDeskHandover = asyncHandler(async (req, res, next) => {
     await createNotification({
       user: approvedClaim.claimant,
       kind: 'decision',
-      text: `Handover complete at the Security desk: "${item.title}" is now marked returned.`,
+      text: `Handover complete at the Security desk: "${publicTitle(item)}" is now marked returned.`,
       link: `/claims/${approvedClaim._id}`,
     });
   }

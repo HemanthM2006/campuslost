@@ -12,7 +12,7 @@ import { sendPasswordResetEmail } from '../services/mail.js';
 import { notifyMany } from '../services/notify.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { clearAuthCookie, setAuthCookieToken } from '../utils/authCookie.js';
-import { sanitizeUser } from '../utils/serialize.js';
+import { publicTitle, sanitizeUser } from '../utils/serialize.js';
 
 function setAuthCookie(res, user) {
   const token = jwt.sign(
@@ -246,9 +246,11 @@ export const deleteMe = asyncHandler(async (req, res, next) => {
     );
   }
 
-  const userItems = await Item.find({ reporter: userId }).select('_id title');
+  const userItems = await Item.find({ reporter: userId }).select(
+    '_id title type isSensitive category zone'
+  );
   const userItemIds = userItems.map((i) => i._id);
-  const itemTitleMap = new Map(userItems.map((i) => [i._id.toString(), i.title]));
+  const itemTitleMap = new Map(userItems.map((i) => [i._id.toString(), publicTitle(i)]));
 
   if (userItemIds.length > 0) {
     const affectedClaims = await Claim.find({

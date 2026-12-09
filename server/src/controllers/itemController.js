@@ -1,7 +1,7 @@
 import { Item } from '../models/Item.js';
 import { Claim } from '../models/Claim.js';
 import { Match } from '../models/Match.js';
-import { ZONES, campus, getCategory } from '../config/campus.js';
+import { CATEGORIES, ZONES, campus, getCategory } from '../config/campus.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { processUploadedImages, unlinkUploadedImages } from '../middleware/upload.js';
 import { findMatchesFor } from '../services/matchService.js';
@@ -10,7 +10,7 @@ import { createNotification, notifyMany } from '../services/notify.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAudit } from '../utils/audit.js';
 import { generateRefCode } from '../utils/refCode.js';
-import { serializeItem } from '../utils/serialize.js';
+import { publicTitle, serializeItem } from '../utils/serialize.js';
 
 const DEFAULT_PUBLIC_STATUSES = ['open', 'matched', 'claim-pending'];
 
@@ -24,6 +24,9 @@ function buildSearchClauses(needle, { isAdmin, viewerId }) {
   const matchingZoneIds = ZONES.filter((z) => z.label.toLowerCase().includes(needleLower)).map(
     (z) => z.id
   );
+  const matchingCategoryIds = CATEGORIES.filter((c) =>
+    c.label.toLowerCase().includes(needleLower)
+  ).map((c) => c.id);
 
   const locationClauses = [{ locationDetail: safeRegex }];
   if (matchingZoneIds.length > 0) {
@@ -39,7 +42,10 @@ function buildSearchClauses(needle, { isAdmin, viewerId }) {
     ...locationClauses,
   ];
 
-  const restrictedOrClauses = [{ title: safeRegex }, ...locationClauses];
+  const restrictedOrClauses = [...locationClauses, { refCode: safeRegex }];
+  if (matchingCategoryIds.length > 0) {
+    restrictedOrClauses.push({ category: { $in: matchingCategoryIds } });
+  }
 
   if (isAdmin) {
     return {
@@ -474,7 +480,7 @@ export const closeItem = asyncHandler(async (req, res, next) => {
       claimsToClose.map((c) => ({
         user: c.claimant,
         kind: 'decision',
-        text: `Your claim on "${item.title}" was closed because the report was closed.`,
+        text: `Your claim on "${publicTitle(item)}" was closed because the report was closed.`,
         link: `/claims/${c._id}`,
       }))
     );

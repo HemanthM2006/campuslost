@@ -6,7 +6,7 @@ import { AppError } from '../middleware/errorHandler.js';
 import { createNotification, notifyMany } from '../services/notify.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAudit } from '../utils/audit.js';
-import { serializeItem } from '../utils/serialize.js';
+import { publicTitle, serializeItem } from '../utils/serialize.js';
 
 export function isAdminOnlyItem(item) {
   return Boolean(item?.isSensitive || item?.heldAt === 'at-desk');
@@ -234,7 +234,10 @@ export const getClaim = asyncHandler(async (req, res, next) => {
 });
 
 export const addClaimMessage = asyncHandler(async (req, res, next) => {
-  const claim = await Claim.findById(req.params.id).populate('item', 'title reporter');
+  const claim = await Claim.findById(req.params.id).populate(
+    'item',
+    'title reporter type isSensitive category zone'
+  );
   if (!claim) {
     return next(new AppError('Claim not found', 404));
   }
@@ -264,7 +267,7 @@ export const addClaimMessage = asyncHandler(async (req, res, next) => {
     recipients.push({
       user: claim.claimant,
       kind: 'message',
-      text: `New message on your claim for "${claim.item.title}".`,
+      text: `New message on your claim for "${publicTitle(claim.item)}".`,
       link: `/claims/${claim._id}`,
     });
   }
@@ -366,7 +369,7 @@ export const decideClaim = asyncHandler(async (req, res, next) => {
     await createNotification({
       user: updatedClaim.claimant,
       kind: 'decision',
-      text: `Your claim for "${item.title}" was approved.`,
+      text: `Your claim for "${publicTitle(item)}" was approved.`,
       link: `/claims/${updatedClaim._id}`,
     });
 
@@ -401,7 +404,7 @@ export const decideClaim = asyncHandler(async (req, res, next) => {
   await createNotification({
     user: updatedClaim.claimant,
     kind: 'decision',
-    text: `Your claim for "${item.title}" was rejected: ${updatedClaim.reviewNote}`,
+    text: `Your claim for "${publicTitle(item)}" was rejected: ${updatedClaim.reviewNote}`,
     link: `/claims/${updatedClaim._id}`,
   });
 
@@ -494,15 +497,16 @@ export const completeClaim = asyncHandler(async (req, res, next) => {
       otherPending.map((c) => ({
         user: c.claimant,
         kind: 'decision',
-        text: `Your claim for "${item.title}" was closed because the item was returned to another claimant.`,
+        text: `Your claim for "${publicTitle(item)}" was closed because the item was returned to another claimant.`,
         link: `/claims/${c._id}`,
       }))
     );
   }
 
+  const displayTitle = publicTitle(item);
   const completionText = linkedLostTitle
-    ? `Handover complete: "${item.title}" is now marked returned. If this was your lost report ${linkedLostTitle}, it is now closed.`
-    : `Handover complete: "${item.title}" is now marked returned.`;
+    ? `Handover complete: "${displayTitle}" is now marked returned. If this was your lost report ${linkedLostTitle}, it is now closed.`
+    : `Handover complete: "${displayTitle}" is now marked returned.`;
 
   await createNotification({
     user: updatedClaim.claimant,

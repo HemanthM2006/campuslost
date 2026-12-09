@@ -591,16 +591,20 @@ test('16. search supports zone location, partial words, and hides sensitive foun
   assert.equal(shortRes.status, 200);
   assert.ok(shortRes.data.items.some((i) => i._id === umbrella._id));
 
-  // Stranger cannot find sensitive found wallet via hidden brand ("SecretBrand")
+  // Stranger cannot find sensitive found wallet via hidden brand ("SecretBrand") or real title ("bifold")
   const brandAnonRes = await anon.request('/items?q=SecretBrand');
   assert.equal(brandAnonRes.status, 200);
   assert.equal(brandAnonRes.data.items.some((i) => i._id === foundWallet._id), false);
-
-  // Stranger CAN find sensitive found wallet via title ("bifold") or zone ("canteen")
   const titleAnonRes = await anon.request('/items?q=bifold');
-  assert.ok(titleAnonRes.data.items.some((i) => i._id === foundWallet._id));
+  assert.equal(titleAnonRes.data.items.some((i) => i._id === foundWallet._id), false);
+
+  // Stranger CAN find sensitive found wallet via category label ("wallet"), zone ("canteen"), or refCode
+  const categoryAnonRes = await anon.request('/items?q=wallet');
+  assert.ok(categoryAnonRes.data.items.some((i) => i._id === foundWallet._id));
   const zoneAnonRes = await anon.request('/items?q=canteen');
   assert.ok(zoneAnonRes.data.items.some((i) => i._id === foundWallet._id));
+  const refAnonRes = await anon.request(`/items?q=${encodeURIComponent(foundWallet.refCode)}`);
+  assert.ok(refAnonRes.data.items.some((i) => i._id === foundWallet._id));
 
   // Stranger CAN find sensitive LOST wallet via brand ("VisibleBrand")
   const lostBrandAnonRes = await anon.request('/items?q=VisibleBrand');
@@ -867,4 +871,89 @@ test('forLost links found report to open lost item and ignores invalid forLost t
     forLost: foundForLost._id,
   });
   assert.equal(await Match.findOne({ lostItem: foundForLost._id, foundItem: forFound._id }), null);
+});
+
+test('sensitive found item hides real title in API, search, and non-finder notifications', async () => {
+  const { client: admin } = await loginAdmin();
+  const { client: loser, user: loserUser } = await registerAndLogin('Wallet Owner', 'title-loser');
+  const { client: finder, user: finderUser } = await registerAndLogin('Wallet Finder', 'title-finder');
+  const anon = createClient(baseUrl);
+
+  const lostRes = await loser.request('/items', {
+    method: 'POST',
+    body: {
+      type: 'lost',
+      title: 'Lost brown leather wallet',
+      category: 'wallet',
+      description: 'Leather bi-fold wallet lost in seminar hall',
+      color: 'Brown',
+      zone: 'seminar-hall',
+      floor: '1',
+      date: new Date().toISOString(),
+    },
+  });
+  assert.equal(lostRes.status, 201);
+  const lostWallet = lostRes.data.item;
+
+  const foundWallet = await createFoundItem(finder, {
+    category: 'wallet',
+    title: 'Brown leather bi-fold wallet',
+    description: 'Brown leather bi-fold wallet with college ID inside',
+    color: 'Brown',
+    brand: 'Woodland',
+    zone: 'seminar-hall',
+    floor: '1',
+  });
+
+  // Stranger gets generated title; owner and admin get real title
+  const anonItemRes = await anon.request(`/items/${foundWallet._id}`);
+  assert.equal(anonItemRes.status, 200);
+  assert.equal(anonItemRes.data.item.title, 'Wallet found at Seminar hall');
+  assert.equal(anonItemRes.data.item.detailsHidden, true);
+
+  const ownerItemRes = await finder.request(`/items/${foundWallet._id}`);
+  assert.equal(ownerItemRes.data.item.title, 'Brown leather bi-fold wallet');
+
+  const adminItemRes = await admin.request(`/items/${foundWallet._id}`);
+  assert.equal(adminItemRes.data.item.title, 'Brown leather bi-fold wallet');
+
+  // Stranger cannot search sensitive found wallet by "leather" or "brown"
+  for (const term of ['leather', 'brown']) {
+    const res = await anon.request(`/items?q=${term}`);
+    assert.equal(res.status, 200);
+    assert.equal(
+      res.data.items.some((i) => i._id === foundWallet._id),
+      false,
+      `Found wallet leaked on query "${term}"`
+    );
+  }
+
+  // Match notifications: lost owner gets generated title, finder gets real title
+  const loserMatchNotifs = await Notification.find({ user: loserUser._id, kind: 'match' }).lean();
+  assert.ok(
+    loserMatchNotifs.some(
+      (n) =>
+        n.text.includes('Wallet found at Seminar hall') &&
+        !n.text.includes('Brown leather bi-fold wallet')
+    )
+  );
+  const finderMatchNotifs = await Notification.find({ user: finderUser._id, kind: 'match' }).lean();
+  assert.ok(finderMatchNotifs.some((n) => n.text.includes('Brown leather bi-fold wallet')));
+
+  // Claim decision notification to claimant also uses generated title
+  const claim = await submitClaim(loser, foundWallet._id);
+  const approveRes = await admin.request(`/claims/${claim._id}/decision`, {
+    method: 'POST',
+    body: { decision: 'approve' },
+  });
+  assert.equal(approveRes.status, 200);
+
+  const decisionNotif = await Notification.findOne({
+    user: loserUser._id,
+    kind: 'decision',
+    link: `/claims/${claim._id}`,
+  }).lean();
+  assert.ok(decisionNotif);
+  assert.ok(decisionNotif.text.includes('Wallet found at Seminar hall'));
+  assert.equal(decisionNotif.text.includes('Brown leather bi-fold wallet'), false);
 });
