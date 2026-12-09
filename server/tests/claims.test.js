@@ -12,6 +12,12 @@ const { Notification } = await import('../src/models/Notification.js');
 const { User } = await import('../src/models/User.js');
 const { ensureAdminUser } = await import('../src/services/adminBootstrap.js');
 const { findMatchesFor } = await import('../src/services/matchService.js');
+const {
+  clearEmailCooldowns,
+  createNotification,
+  dispatchNotificationEmails,
+  setEmailNotificationSender,
+} = await import('../src/services/notify.js');
 const { serializeItem } = await import('../src/utils/serialize.js');
 
 let clientCounter = 10;
@@ -1025,4 +1031,72 @@ test('getMyMatches excludes matches with closed, returned, expired items or clai
     returnedPairKeys.includes(`${claimedStatusPair.lost._id}:${claimedStatusPair.found._id}`),
     false
   );
+});
+
+test('notification emails work safely with SMTP off, respect emailNotifications=false, and debounce message emails', async () => {
+  const { user: enabledUser } = await registerAndLogin('Email Enabled', 'email-on');
+  const { user: optedOutUser, email: optedOutEmail } = await registerAndLogin(
+    'Email OptOut',
+    'email-off'
+  );
+  await User.updateOne({ _id: optedOutUser._id }, { $set: { emailNotifications: false } });
+
+  // SMTP off: createNotification succeeds and never throws
+  const saved = await createNotification({
+    user: enabledUser._id,
+    kind: 'system',
+    text: 'In-app test notification',
+    link: '/me',
+  });
+  assert.ok(saved?._id);
+
+  // Background dispatch error safety & preference/cooldown rules with stubbed sender
+  const sent = [];
+  clearEmailCooldowns();
+  setEmailNotificationSender(async (mail) => {
+    sent.push(mail);
+  });
+
+  try {
+    await dispatchNotificationEmails(
+      [
+        {
+          user: enabledUser._id,
+          kind: 'match',
+          text: 'Possible match found',
+          link: '/items/123',
+        },
+        {
+          user: optedOutUser._id,
+          kind: 'claim',
+          text: 'Should not email opted-out user',
+          link: '/claims/456',
+        },
+        {
+          user: enabledUser._id,
+          kind: 'message',
+          text: 'First claim message',
+          link: '/claims/789',
+        },
+        {
+          user: enabledUser._id,
+          kind: 'message',
+          text: 'Second message same claim within 15m',
+          link: '/claims/789',
+        },
+      ],
+      { smtpConfigured: true }
+    );
+
+    assert.equal(sent.length, 2);
+    assert.equal(sent[0].subject, 'Possible match for your report');
+    assert.ok(sent[0].text.includes('Possible match found'));
+    assert.ok(sent[0].text.includes('/items/123'));
+    assert.ok(sent[0].text.includes('Settings'));
+    assert.equal(sent[1].subject, 'New message on a claim');
+    assert.equal(sent.some((m) => m.to === optedOutEmail), false);
+  } finally {
+    setEmailNotificationSender(null);
+    clearEmailCooldowns();
+  }
 });

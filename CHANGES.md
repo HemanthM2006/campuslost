@@ -204,3 +204,9 @@ All changes below are grouped by phase against commits on `master` in `campuslos
 - `client/src/components/items/ItemForm.jsx` & `client/src/components/items/ItemForm.module.css`: Added the lock-icon category legend (`"Sensitive: handed to the Security desk"`), compact 3-column mobile category tiles on phones, and single-line step labels (`What`, `Where`, `Submit`/`Save`) below `520px`.
 - `client/src/pages/Home.jsx` & `client/src/pages/Home.module.css`: Added the signed-in `"Your activity"` strip above `"Recently handed in"` linking to My activity tabs (`Open reports`, `New matches`, `Claims waiting on you`).
 - `client/src/styles/base.css`, `client/src/components/layout/PageLayout.jsx`, `client/src/components/layout/AdminPortalLayout.jsx`, & `client/src/pages/AdminLogin.jsx`: Added a focus-visible `"Skip to content"` link jumping to `<main id="main">`.
+
+### Part 5 — Email notifications
+- `server/src/models/User.js` & `server/src/utils/serialize.js`: Added `emailNotifications` boolean preference (`default: true`) on `User` and included it in `sanitizeUser`.
+- `server/src/services/mail.js`: Extracted shared `createTransport()` and `sendMail()` helpers used by both password reset emails and notification emails.
+- `server/src/services/notify.js`: Dispatched background emails after `createNotification` and `notifyMany` when SMTP is configured and `emailNotifications !== false` (logging `[email] to <address>: <subject>` in development without SMTP), with per-kind subjects, `APP_URL + link`, Settings opt-out note, and a 15-minute cooldown per `(user, claim link)` for `'message'` notifications.
+- `server/tests/claims.test.js`: Added tests verifying notifications succeed with SMTP off, respect `emailNotifications: false`, format links/subjects, and debounce repeated message emails.

@@ -38,6 +38,7 @@ export function sanitizeUser(userDoc) {
     usn: u.usn || '',
     phone: u.phone || '',
     isBanned: Boolean(u.isBanned),
+    emailNotifications: u.emailNotifications !== false,
     acceptedTermsAt: u.acceptedTermsAt,
     createdAt: u.createdAt,
     updatedAt: u.updatedAt,

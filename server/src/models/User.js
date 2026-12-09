@@ -41,6 +41,10 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    emailNotifications: {
+      type: Boolean,
+      default: true,
+    },
     tokenVersion: {
       type: Number,
       default: 0,
