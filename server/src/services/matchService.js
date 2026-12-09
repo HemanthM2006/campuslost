@@ -63,13 +63,13 @@ export async function findMatchesFor(item) {
         {
           user: lostDoc.reporter,
           kind: 'match',
-          text: `Possible match (${result.score}%) found for your lost "${lostDoc.title}"`,
+          text: `Possible match (${result.score}%): found report "${foundDoc.title}" for your lost "${lostDoc.title}"`,
           link: `/items/${lostDoc._id}`,
         },
         {
           user: foundDoc.reporter,
           kind: 'match',
-          text: `Possible match (${result.score}%) found for the "${foundDoc.title}" you reported`,
+          text: `Possible match (${result.score}%): lost report "${lostDoc.title}" for the "${foundDoc.title}" you reported`,
           link: `/items/${foundDoc._id}`,
         }
       );
@@ -90,12 +90,13 @@ export async function findMatchesFor(item) {
     }
   }
 
-  // Remove stale suggested matches for this item that fell below threshold or became ineligible
+  // Remove stale auto suggested matches that fell below threshold or became ineligible
   const matchedIds = new Set(savedMatches.map((m) => m._id.toString()));
   const sideField = item.type === 'lost' ? 'lostItem' : 'foundItem';
   const existingSuggested = await Match.find({
     [sideField]: item._id,
     status: 'suggested',
+    source: { $ne: 'finder-reported' },
   });
   const staleIds = existingSuggested
     .filter((m) => !matchedIds.has(m._id.toString()))

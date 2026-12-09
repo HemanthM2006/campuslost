@@ -20,6 +20,17 @@
   gap: var(--space-3);
 }
 
+.forLostBanner {
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--found-tint);
+  border: 1px solid var(--found);
+  border-radius: var(--radius-lg);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  box-shadow: var(--shadow-card);
+}
+
 .howBar {
   background-color: var(--card-surface);
   border: 1px solid var(--card-border);

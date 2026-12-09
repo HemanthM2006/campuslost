@@ -65,6 +65,9 @@ export function MatchBreakdown({
     return sentences.join(' ');
   }
 
+  const isFinderReported =
+    match.source === 'finder-reported' && (!currentItemId || lost._id === currentItemId);
+
   return (
     <div className={styles.card}>
       <div className={styles.header}>
@@ -80,31 +83,39 @@ export function MatchBreakdown({
             </>
           )}
         </div>
-        <div className={styles.scoreBox}>
-          <span className={styles.scoreNum}>{match.score}</span>
-          <span className={styles.scoreMax}>/100</span>
-        </div>
+        {isFinderReported ? (
+          <span className={styles.reportedBadge}>Reported by the finder</span>
+        ) : (
+          <div className={styles.scoreBox}>
+            <span className={styles.scoreNum}>{match.score}</span>
+            <span className={styles.scoreMax}>/100</span>
+          </div>
+        )}
       </div>
 
-      <p className={styles.sentence}>{buildSummarySentence()}</p>
+      {!isFinderReported && (
+        <>
+          <p className={styles.sentence}>{buildSummarySentence()}</p>
 
-      <div className={styles.bars}>
-        {PARTS.map((part) => {
-          const val = match.breakdown?.[part.key] ?? 0;
-          const pct = Math.min(100, Math.max(0, Math.round((val / part.max) * 100)));
-          return (
-            <div key={part.key} className={styles.barRow}>
-              <span className={styles.barLabel}>{part.label}</span>
-              <div className={styles.track} aria-hidden="true">
-                <div className={styles.fill} style={{ width: `${pct}%` }} />
-              </div>
-              <span className={styles.barValue}>
-                {Math.round(val)}/{part.max}
-              </span>
-            </div>
-          );
-        })}
-      </div>
+          <div className={styles.bars}>
+            {PARTS.map((part) => {
+              const val = match.breakdown?.[part.key] ?? 0;
+              const pct = Math.min(100, Math.max(0, Math.round((val / part.max) * 100)));
+              return (
+                <div key={part.key} className={styles.barRow}>
+                  <span className={styles.barLabel}>{part.label}</span>
+                  <div className={styles.track} aria-hidden="true">
+                    <div className={styles.fill} style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className={styles.barValue}>
+                    {Math.round(val)}/{part.max}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
 
       <div className={styles.footer}>
         <span className={styles.meta}>

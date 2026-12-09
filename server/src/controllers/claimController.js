@@ -75,6 +75,29 @@ export const createClaim = asyncHandler(async (req, res, next) => {
       return next(new AppError('Invalid linked lost item', 400));
     }
     validLostItemId = lostItem._id;
+  } else {
+    const activeMatches = await Match.find({
+      foundItem: item._id,
+      status: { $ne: 'dismissed' },
+    }).populate('lostItem', 'reporter type status');
+
+    const myMatchedLostIds = [
+      ...new Set(
+        activeMatches
+          .filter(
+            (m) =>
+              m.lostItem &&
+              m.lostItem.type === 'lost' &&
+              ['open', 'matched'].includes(m.lostItem.status) &&
+              m.lostItem.reporter?.toString() === req.user._id.toString()
+          )
+          .map((m) => m.lostItem._id.toString())
+      ),
+    ];
+
+    if (myMatchedLostIds.length === 1) {
+      validLostItemId = myMatchedLostIds[0];
+    }
   }
 
   const claim = await Claim.create({
@@ -437,7 +460,12 @@ export const completeClaim = asyncHandler(async (req, res, next) => {
     { $set: { status: 'returned', approvedClaim: null } }
   );
 
+  let linkedLostTitle = '';
   if (updatedClaim.lostItem) {
+    const linkedLost = await Item.findById(updatedClaim.lostItem).select('title');
+    if (linkedLost) {
+      linkedLostTitle = linkedLost.title;
+    }
     await Item.updateOne(
       { _id: updatedClaim.lostItem, status: { $ne: 'returned' } },
       { $set: { status: 'returned' } }
@@ -472,10 +500,14 @@ export const completeClaim = asyncHandler(async (req, res, next) => {
     );
   }
 
+  const completionText = linkedLostTitle
+    ? `Handover complete: "${item.title}" is now marked returned. If this was your lost report ${linkedLostTitle}, it is now closed.`
+    : `Handover complete: "${item.title}" is now marked returned.`;
+
   await createNotification({
     user: updatedClaim.claimant,
     kind: 'decision',
-    text: `Handover complete: "${item.title}" is now marked returned.`,
+    text: completionText,
     link: `/claims/${updatedClaim._id}`,
   });
 

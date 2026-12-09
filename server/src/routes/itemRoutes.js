@@ -67,6 +67,16 @@ const createItemValidators = [
     }),
   body('hiddenDetail').optional().trim().isLength({ max: 300 }),
   body('heldAt').optional().isIn(['with-finder', 'at-desk']).withMessage('Invalid heldAt value'),
+  body('forLost')
+    .optional({ values: 'falsy' })
+    .isMongoId()
+    .withMessage('Invalid lost item id')
+    .custom((value, { req }) => {
+      if (value && req.body.type !== 'found') {
+        throw new Error('forLost is only allowed for found reports');
+      }
+      return true;
+    }),
 ];
 
 const updateItemValidators = [
@@ -112,6 +122,16 @@ const updateItemValidators = [
     }),
   body('hiddenDetail').optional().trim().isLength({ max: 300 }),
   body('heldAt').optional().isIn(['with-finder', 'at-desk']).withMessage('Invalid heldAt value'),
+  body('forLost')
+    .optional({ values: 'falsy' })
+    .isMongoId()
+    .withMessage('Invalid lost item id')
+    .custom((value, { req }) => {
+      if (value && req.body.type !== 'found') {
+        throw new Error('forLost is only allowed for found reports');
+      }
+      return true;
+    }),
 ];
 
 router.get('/', optionalAuth, listItems);

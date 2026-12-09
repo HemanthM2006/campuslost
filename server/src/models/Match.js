@@ -34,6 +34,11 @@ const matchSchema = new mongoose.Schema(
       enum: ['suggested', 'dismissed', 'claimed'],
       default: 'suggested',
     },
+    source: {
+      type: String,
+      enum: ['auto', 'finder-reported'],
+      default: 'auto',
+    },
   },
   { timestamps: true }
 );

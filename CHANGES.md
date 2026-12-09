@@ -158,3 +158,23 @@ All changes below are grouped by phase against commits on `master` in `campuslos
   - Tracked active `user` in `userRef` so `handleSessionExpired` ignores `401` events when no user is logged in, and routed `/admin*` session expirations to `/admin/login` with `state.from` and the session-expiry message rendered above the admin login form.
 - `server/tests/claims.test.js`:
   - Updated test 10 to assert wrong current password returns `400` with `fields.password` and leaves the active session working (`GET /api/auth/me` returns the signed-in user).
+
+### Live two-session testing fixes
+- **Owner lost-report linking on claims** (`client/src/pages/ClaimNew.jsx`, `client/src/components/claims/ClaimForm.jsx`, `server/src/controllers/claimController.js`):
+  - Preselected the claimant's highest-scoring non-dismissed matched lost report in `"Link one of your lost reports"` on `/items/:id/claim`, while keeping `"Do not link a lost report"` available.
+  - Updated `createClaim` to automatically link the claimant's lost item when omitted if they have exactly one lost report with an active `Match` to the found item.
+  - Updated `completeClaim` to include `"If this was your lost report <title>, it is now closed."` in the completion notification only when a lost report was linked.
+- **`"I found this"` links found report to lost report (`forLost`)** (`client/src/pages/ItemDetail.jsx`, `client/src/pages/ReportItem.jsx`, `client/src/pages/ReportItem.module.css`, `server/src/models/Match.js`, `server/src/routes/itemRoutes.js`, `server/src/controllers/itemController.js`, `server/src/services/matchService.js`, `client/src/components/items/MatchBreakdown.jsx`, `client/src/components/items/MatchBreakdown.module.css`):
+  - Added `forLost=<lostItemId>` to `/report/found` links from lost item detail pages; loaded and displayed `"You're reporting that you found: <title> (<refCode>). The owner will be notified."` on `ReportItem.jsx` (ignoring invalid/non-open/own items) and appended `forLost` on submit.
+  - Added optional `forLost` validation (`isMongoId`, `found` items only) and validated target eligibility (open/matched, not hidden, `type: 'lost'`, different reporter) in `createItem`, upserting a `Match` with `source: 'finder-reported'` even below `MATCH_THRESHOLD`, moving `'open'` items to `'matched'`, and notifying the lost item reporter once.
+  - Protected `finder-reported` matches from `findMatchesFor` stale-match cleanup and showed `"Reported by the finder"` instead of score breakdown in `MatchBreakdown.jsx`.
+- **Handover confirmation dialog** (`client/src/pages/ClaimDetail.jsx`):
+  - Added a `ConfirmDialog` before `"Mark as returned"` (`"Mark <title> as returned to <claimant name>? This closes the claim and can't be undone."`); verified admin handover flows already prompt confirmation.
+- **Connection banner flow & Retry** (`client/src/components/layout/Header.jsx`, `client/src/components/layout/Header.module.css`, `client/src/context/AuthContext.jsx`):
+  - Moved the connection banner out of `<header>` into normal document flow below the fixed header so it pushes content down instead of overlapping `PageHero`, and added `retryConnection()` in `AuthContext.jsx` so Retry re-checks server reachability and triggers `navigate(0)` on success.
+- **Match notification details** (`server/src/services/matchService.js`):
+  - Updated match notifications on both sides to include the titles of both the lost and found reports.
+- **Not-found tab titles** (`client/src/pages/ItemDetail.jsx`, `client/src/pages/ClaimDetail.jsx`, `client/src/pages/ClaimNew.jsx`):
+  - Set `document.title` to `"Report not found | CampusLost"` whenever the not-found state is displayed.
+- **Automated tests** (`server/tests/claims.test.js`):
+  - Added tests covering auto-linking a matched lost report without `lostItem`, completion notice behavior for linked vs. unlinked claims, match notification text for both sides, and `forLost` linking plus ignoring invalid targets (own, closed, hidden, or found items) and deduplicating against `findMatchesFor`.

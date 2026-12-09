@@ -59,8 +59,15 @@ function handleMenuKeyDown(event, menuRef, onCloseAndReturnFocus) {
 }
 
 export function Header() {
-  const { user, unreadCount, setUnreadCount, logout, refreshUnread, connectionError, refresh } =
-    useAuth();
+  const {
+    user,
+    unreadCount,
+    setUnreadCount,
+    logout,
+    refreshUnread,
+    connectionError,
+    retryConnection,
+  } = useAuth();
   const { hasHero } = useHero();
   const [openMenu, setOpenMenu] = useState(null); // 'notifications' | 'report' | 'account' | null
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -231,7 +238,14 @@ export function Header() {
     navigate('/');
   }
 
-  const isTransparent = hasHero && !scrolled && !mobileOpen;
+  async function handleRetryConnection() {
+    const ok = await retryConnection();
+    if (ok) {
+      navigate(0);
+    }
+  }
+
+  const isTransparent = hasHero && !scrolled && !mobileOpen && !connectionError;
   const initials = user ? getInitials(user.name, user.email) : '';
   const matchNotifications = notifications.filter((n) => n.kind === 'match');
   const recentNotifications = (
@@ -240,10 +254,11 @@ export function Header() {
   const unreadBadgeLabel = unreadCount > 99 ? '99+' : String(unreadCount);
 
   return (
-    <header
-      ref={headerRef}
-      className={`${styles.header} ${isTransparent ? styles.transparent : styles.solid}`}
-    >
+    <>
+      <header
+        ref={headerRef}
+        className={`${styles.header} ${isTransparent ? styles.transparent : styles.solid}`}
+      >
       <div className={styles.inner}>
         <div className={styles.leftCluster}>
           <Link to="/" className={styles.brand} onClick={() => closeAll(null)}>
@@ -653,14 +668,15 @@ export function Header() {
           </div>
         </nav>
       )}
-      {connectionError && (
-        <div role="alert" className={styles.connectionBanner}>
-          <span>Can&apos;t reach CampusLost right now. Check your connection and try again.</span>
-          <Button size="sm" variant="secondary" onClick={refresh}>
-            Retry
-          </Button>
-        </div>
-      )}
     </header>
+    {connectionError && (
+      <div role="alert" className={styles.connectionBanner}>
+        <span>Can&apos;t reach CampusLost right now. Check your connection and try again.</span>
+        <Button size="sm" variant="secondary" onClick={handleRetryConnection}>
+          Retry
+        </Button>
+      </div>
+    )}
+    </>
   );
 }

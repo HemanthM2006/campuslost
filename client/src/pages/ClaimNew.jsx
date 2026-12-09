@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { createClaim } from '../api/claims.js';
 import { getItem, getMyItems } from '../api/items.js';
+import { getMyMatches } from '../api/matches.js';
 import { ClaimForm } from '../components/claims/ClaimForm.jsx';
 import { PageHero } from '../components/layout/PageHero.jsx';
 import { ClaimSkeleton } from '../components/skeletons/ClaimSkeleton.jsx';
@@ -18,14 +19,20 @@ export function ClaimNew() {
 
   const itemState = useAsync(() => getItem(id), [id]);
   const myItemsState = useAsync(getMyItems, []);
+  const myMatchesState = useAsync(getMyMatches, []);
   const item = itemState.data?.item || null;
 
-  useDocumentTitle(item ? `Claim ${item.refCode}` : 'Start a claim');
+  const isNotFound =
+    !itemState.loading &&
+    (!item || itemState.error?.status === 400 || itemState.error?.status === 404);
+  useDocumentTitle(
+    isNotFound ? 'Report not found' : item ? `Claim ${item.refCode}` : 'Start a claim'
+  );
 
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState('');
 
-  if (itemState.loading) {
+  if (itemState.loading || myItemsState.loading || myMatchesState.loading) {
     return (
       <div className={styles.page}>
         <PageHero title="Start a claim" subtitle="Loading item details..." size="sm" />
@@ -114,6 +121,17 @@ export function ClaimNew() {
   const myLostItems = (myItemsState.data?.items || []).filter(
     (i) => i.type === 'lost' && ['open', 'matched'].includes(i.status)
   );
+  const myLostIdSet = new Set(myLostItems.map((i) => i._id));
+  const bestMatch = (myMatchesState.data?.matches || [])
+    .filter(
+      (m) =>
+        m.status !== 'dismissed' &&
+        m.foundItem?._id === item._id &&
+        m.lostItem?._id &&
+        myLostIdSet.has(m.lostItem._id)
+    )
+    .sort((a, b) => (b.score || 0) - (a.score || 0))[0];
+  const defaultLostItemId = bestMatch?.lostItem?._id || '';
 
   async function handleSubmit(payload) {
     setSubmitting(true);
@@ -150,7 +168,9 @@ export function ClaimNew() {
 
       <div className={styles.container}>
         <ClaimForm
+          key={`${item._id}-${defaultLostItemId}`}
           myLostItems={myLostItems}
+          defaultLostItemId={defaultLostItemId}
           onSubmit={handleSubmit}
           submitting={submitting}
           serverError={serverError}

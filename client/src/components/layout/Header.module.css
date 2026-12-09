@@ -715,6 +715,7 @@
 }
 
 .connectionBanner {
+  margin-top: var(--header-height);
   display: flex;
   align-items: center;
   justify-content: center;

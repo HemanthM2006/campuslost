@@ -1,7 +1,7 @@
 import { ChevronDown, HelpCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { createItem } from '../api/items.js';
+import { createItem, getItem } from '../api/items.js';
 import { ItemForm } from '../components/items/ItemForm.jsx';
 import { PageHero } from '../components/layout/PageHero.jsx';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
@@ -13,9 +13,39 @@ export function ReportItem({ type }) {
 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const forLostId = isFound ? searchParams.get('forLost') || '' : '';
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState('');
   const [guideOpen, setGuideOpen] = useState(false);
+  const [forLostItem, setForLostItem] = useState(null);
+  const activeForLostItem = forLostId && forLostItem?._id === forLostId ? forLostItem : null;
+
+  useEffect(() => {
+    if (!forLostId) return undefined;
+    let cancelled = false;
+    getItem(forLostId)
+      .then((res) => {
+        if (cancelled) return;
+        const item = res?.item;
+        if (
+          item &&
+          !item.isHidden &&
+          item.type === 'lost' &&
+          ['open', 'matched'].includes(item.status) &&
+          !item.isOwner
+        ) {
+          setForLostItem(item);
+        } else {
+          setForLostItem(null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setForLostItem(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [forLostId]);
 
   const initialValues = {
     category: searchParams.get('category') || '',
@@ -27,6 +57,9 @@ export function ReportItem({ type }) {
     setSubmitting(true);
     setServerError('');
     try {
+      if (isFound && activeForLostItem?._id) {
+        formData.append('forLost', activeForLostItem._id);
+      }
       const res = await createItem(formData);
       navigate(`/items/${res.item._id}`);
     } catch (err) {
@@ -63,6 +96,12 @@ export function ReportItem({ type }) {
 
       <div className={styles.container}>
         <div className={styles.shell}>
+          {activeForLostItem && (
+            <div className={styles.forLostBanner}>
+              You&apos;re reporting that you found: <strong>{activeForLostItem.title}</strong> (
+              {activeForLostItem.refCode}). The owner will be notified.
+            </div>
+          )}
           <div className={styles.howBar}>
             <button
               type="button"

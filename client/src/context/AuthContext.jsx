@@ -164,6 +164,28 @@ export function AuthProvider({ children }) {
     setSessionExpiredMessage('');
   }, []);
 
+  const retryConnection = useCallback(async () => {
+    try {
+      const res = await authApi.getMe();
+      const nextUser = res?.user || null;
+      setConnectionError(false);
+      setUser(nextUser);
+      await refreshUnread(nextUser);
+      return true;
+    } catch (err) {
+      if (err?.status === 0) {
+        setConnectionError(true);
+        return false;
+      }
+      setConnectionError(false);
+      setUser(null);
+      setUnreadCount(0);
+      return true;
+    } finally {
+      setLoading(false);
+    }
+  }, [refreshUnread]);
+
   const clearSessionExpiredMessage = useCallback(() => setSessionExpiredMessage(''), []);
   const refreshUnreadForUser = useCallback(() => refreshUnread(user), [refreshUnread, user]);
 
@@ -183,6 +205,7 @@ export function AuthProvider({ children }) {
         register,
         logout,
         refresh,
+        retryConnection,
       }}
     >
       {children}

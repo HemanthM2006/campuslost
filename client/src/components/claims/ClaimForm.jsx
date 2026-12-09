@@ -8,7 +8,13 @@ import { TextArea } from '../ui/TextArea.jsx';
 import { TextField } from '../ui/TextField.jsx';
 import styles from './ClaimForm.module.css';
 
-export function ClaimForm({ myLostItems = [], onSubmit, submitting = false, serverError }) {
+export function ClaimForm({
+  myLostItems = [],
+  defaultLostItemId = '',
+  onSubmit,
+  submitting = false,
+  serverError,
+}) {
   const { formatLocation } = useMeta();
 
   const [identifyingDetails, setIdentifyingDetails] = useState('');
@@ -16,7 +22,7 @@ export function ClaimForm({ myLostItems = [], onSubmit, submitting = false, serv
   const [floor, setFloor] = useState('');
   const [locationDetail, setLocationDetail] = useState('');
   const [whenLost, setWhenLost] = useState('');
-  const [lostItemId, setLostItemId] = useState('');
+  const [lostItemId, setLostItemId] = useState(defaultLostItemId);
   const [errors, setErrors] = useState({});
 
   function clearError(key) {

@@ -7,9 +7,11 @@ process.env.MONGO_URI = 'mongodb://127.0.0.1:27017/campuslost_test';
 const { default: app } = await import('../src/app.js');
 const { Claim } = await import('../src/models/Claim.js');
 const { Item } = await import('../src/models/Item.js');
+const { Match } = await import('../src/models/Match.js');
 const { Notification } = await import('../src/models/Notification.js');
 const { User } = await import('../src/models/User.js');
 const { ensureAdminUser } = await import('../src/services/adminBootstrap.js');
+const { findMatchesFor } = await import('../src/services/matchService.js');
 
 let clientCounter = 10;
 
@@ -96,6 +98,7 @@ beforeEach(async () => {
   await Promise.all([
     Claim.deleteMany({}),
     Item.deleteMany({}),
+    Match.deleteMany({}),
     Notification.deleteMany({}),
     User.deleteMany({}),
   ]);
@@ -608,4 +611,260 @@ test('16. search supports zone location, partial words, and hides sensitive foun
   assert.ok(brandOwnerRes.data.items.some((i) => i._id === foundWallet._id));
   const brandAdminRes = await admin.request('/items?q=SecretBrand');
   assert.ok(brandAdminRes.data.items.some((i) => i._id === foundWallet._id));
+});
+
+test('claim without lostItem auto-links unique active Match and marks lost item returned on completion', async () => {
+  const finder = await registerAndLogin('Finder Bottle', 'finder-bottle');
+  const loser = await registerAndLogin('Owner Bottle', 'owner-bottle');
+
+  const lostRes = await loser.client.request('/items', {
+    method: 'POST',
+    body: {
+      type: 'lost',
+      title: 'Blue Milton steel water bottle',
+      category: 'water-bottle',
+      description: 'Steel bottle with blue cap left in library',
+      color: 'Blue',
+      brand: 'Milton',
+      zone: 'library',
+      floor: 'ground',
+      date: new Date().toISOString(),
+    },
+  });
+  assert.equal(lostRes.status, 201);
+  const lostItem = lostRes.data.item;
+
+  const foundItem = await createFoundItem(finder.client, {
+    type: 'found',
+    title: 'Blue Milton steel water bottle',
+    category: 'water-bottle',
+    description: 'Steel bottle with blue cap found on desk',
+    color: 'Blue',
+    brand: 'Milton',
+    zone: 'library',
+    floor: 'ground',
+    heldAt: 'with-finder',
+  });
+
+  // Match notifications mention both lost and found item titles
+  const loserNotifsAfterMatch = await Notification.find({
+    user: loser.user._id,
+    kind: 'match',
+  }).lean();
+  assert.ok(
+    loserNotifsAfterMatch.some(
+      (n) =>
+        n.text.includes(`found report "${foundItem.title}"`) &&
+        n.text.includes(`for your lost "${lostItem.title}"`)
+    )
+  );
+  const finderNotifsAfterMatch = await Notification.find({
+    user: finder.user._id,
+    kind: 'match',
+  }).lean();
+  assert.ok(
+    finderNotifsAfterMatch.some(
+      (n) =>
+        n.text.includes(`lost report "${lostItem.title}"`) &&
+        n.text.includes(`for the "${foundItem.title}" you reported`)
+    )
+  );
+
+  // Submit claim WITHOUT lostItem; server auto-links the unique matched lost item
+  const claim = await submitClaim(loser.client, foundItem._id);
+  const linkedId = claim.lostItem?._id || claim.lostItem;
+  assert.equal(String(linkedId), lostItem._id);
+
+  const approveRes = await finder.client.request(`/claims/${claim._id}/decision`, {
+    method: 'POST',
+    body: { decision: 'approve' },
+  });
+  assert.equal(approveRes.status, 200);
+
+  const completeRes = await finder.client.request(`/claims/${claim._id}/complete`, {
+    method: 'POST',
+  });
+  assert.equal(completeRes.status, 200);
+
+  const updatedLost = await Item.findById(lostItem._id).lean();
+  assert.equal(updatedLost.status, 'returned');
+
+  const completionNotifs = await Notification.find({
+    user: loser.user._id,
+    kind: 'decision',
+    link: `/claims/${claim._id}`,
+  }).lean();
+  assert.ok(
+    completionNotifs.some((n) =>
+      n.text.includes(`If this was your lost report ${lostItem.title}, it is now closed.`)
+    )
+  );
+
+  // Non-linked claim completion does NOT mention closing a lost report
+  const unmatchedFound = await createFoundItem(finder.client, {
+    title: 'Green notebook',
+    category: 'books-notes',
+    description: 'Spiral notebook',
+    color: 'Green',
+    brand: 'Classmate',
+    zone: 'canteen',
+    heldAt: 'with-finder',
+  });
+  const unlinkedClaim = await submitClaim(loser.client, unmatchedFound._id);
+  assert.equal(unlinkedClaim.lostItem, null);
+  await finder.client.request(`/claims/${unlinkedClaim._id}/decision`, {
+    method: 'POST',
+    body: { decision: 'approve' },
+  });
+  const unlinkedComplete = await finder.client.request(`/claims/${unlinkedClaim._id}/complete`, {
+    method: 'POST',
+  });
+  assert.equal(unlinkedComplete.status, 200);
+  const unlinkedNotifs = await Notification.find({
+    user: loser.user._id,
+    kind: 'decision',
+    link: `/claims/${unlinkedClaim._id}`,
+  }).lean();
+  const completionUnlinked = unlinkedNotifs.filter((n) =>
+    n.text.includes('Handover complete:')
+  );
+  assert.equal(completionUnlinked.length, 1);
+  assert.equal(completionUnlinked[0].text.includes('If this was your lost report'), false);
+});
+
+test('forLost links found report to open lost item and ignores invalid forLost targets', async () => {
+  const admin = await loginAdmin();
+  const loser = await registerAndLogin('Lost Reporter', 'forlost-loser');
+  const finder = await registerAndLogin('Kind Finder', 'forlost-finder');
+
+  const openLostRes = await loser.client.request('/items', {
+    method: 'POST',
+    body: {
+      type: 'lost',
+      title: 'Silver Casio wristwatch',
+      category: 'watch-jewellery',
+      description: 'Dropped near bench',
+      color: 'Silver',
+      brand: 'Casio',
+      zone: 'library',
+      date: new Date().toISOString(),
+    },
+  });
+  assert.equal(openLostRes.status, 201);
+  const openLost = openLostRes.data.item;
+
+  // Low-overlap found item with forLost still creates a finder-reported Match and notifies owner
+  const foundForLost = await createFoundItem(finder.client, {
+    type: 'found',
+    title: 'Found metallic item',
+    category: 'other',
+    description: 'Picked up near bench',
+    color: 'Grey',
+    brand: '',
+    zone: 'quadrangle',
+    floor: '',
+    forLost: openLost._id,
+    heldAt: 'with-finder',
+  });
+
+  const matchDoc = await Match.findOne({ lostItem: openLost._id, foundItem: foundForLost._id }).lean();
+  assert.ok(matchDoc);
+  assert.equal(matchDoc.source, 'finder-reported');
+
+  const updatedLost = await Item.findById(openLost._id).lean();
+  const updatedFound = await Item.findById(foundForLost._id).lean();
+  assert.equal(updatedLost.status, 'matched');
+  assert.equal(updatedFound.status, 'matched');
+
+  const ownerNotifs = await Notification.find({
+    user: loser.user._id,
+    link: `/items/${foundForLost._id}`,
+  }).lean();
+  assert.equal(ownerNotifs.length, 1);
+  assert.ok(ownerNotifs[0].text.includes(`Someone reported finding your "${openLost.title}"`));
+
+  // Running findMatchesFor again does not delete finder-reported Match or duplicate notification
+  await findMatchesFor(updatedFound);
+  const matchAfter = await Match.find({ lostItem: openLost._id, foundItem: foundForLost._id }).lean();
+  assert.equal(matchAfter.length, 1);
+  assert.equal(matchAfter[0].source, 'finder-reported');
+  const ownerNotifsAfter = await Notification.find({
+    user: loser.user._id,
+    link: `/items/${foundForLost._id}`,
+  }).lean();
+  assert.equal(ownerNotifsAfter.length, 1);
+
+  // Own lost item as forLost is ignored
+  const selfFound = await createFoundItem(loser.client, {
+    title: 'Another metallic item',
+    category: 'other',
+    description: 'Self report test',
+    zone: 'quadrangle',
+    floor: '',
+    forLost: openLost._id,
+  });
+  assert.equal(
+    await Match.findOne({ lostItem: openLost._id, foundItem: selfFound._id }),
+    null
+  );
+
+  // Closed lost item as forLost is ignored
+  const closedLostRes = await loser.client.request('/items', {
+    method: 'POST',
+    body: {
+      type: 'lost',
+      title: 'Closed lost scarf',
+      category: 'clothing',
+      description: 'Red wool scarf',
+      zone: 'front-gate',
+      date: new Date().toISOString(),
+    },
+  });
+  const closedLost = closedLostRes.data.item;
+  await loser.client.request(`/items/${closedLost._id}/close`, { method: 'POST' });
+  const forClosed = await createFoundItem(finder.client, {
+    title: 'Random item for closed',
+    category: 'other',
+    zone: 'back-gate',
+    floor: '',
+    forLost: closedLost._id,
+  });
+  assert.equal(await Match.findOne({ lostItem: closedLost._id, foundItem: forClosed._id }), null);
+
+  // Hidden lost item as forLost is ignored
+  const hiddenLostRes = await loser.client.request('/items', {
+    method: 'POST',
+    body: {
+      type: 'lost',
+      title: 'Hidden lost item',
+      category: 'other',
+      description: 'Test hidden',
+      zone: 'canteen',
+      date: new Date().toISOString(),
+    },
+  });
+  const hiddenLost = hiddenLostRes.data.item;
+  await admin.client.request(`/admin/items/${hiddenLost._id}/hide`, {
+    method: 'PATCH',
+    body: { isHidden: true },
+  });
+  const forHidden = await createFoundItem(finder.client, {
+    title: 'Calculus textbook',
+    category: 'books-notes',
+    description: 'Hardcover maths book',
+    zone: 'back-gate',
+    floor: '',
+    forLost: hiddenLost._id,
+  });
+  assert.equal(await Match.findOne({ lostItem: hiddenLost._id, foundItem: forHidden._id }), null);
+
+  // Found item as forLost is ignored
+  const forFound = await createFoundItem(finder.client, {
+    title: 'Random item for found',
+    category: 'other',
+    zone: 'back-gate',
+    floor: '',
+    forLost: foundForLost._id,
+  });
+  assert.equal(await Match.findOne({ lostItem: foundForLost._id, foundItem: forFound._id }), null);
 });

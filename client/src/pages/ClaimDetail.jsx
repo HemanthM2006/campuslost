@@ -12,6 +12,7 @@ import { ClaimThread } from '../components/claims/ClaimThread.jsx';
 import { PageHero } from '../components/layout/PageHero.jsx';
 import { ClaimSkeleton } from '../components/skeletons/ClaimSkeleton.jsx';
 import { Button } from '../components/ui/Button.jsx';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog.jsx';
 import { EmptyState } from '../components/ui/EmptyState.jsx';
 import { ErrorState } from '../components/ui/ErrorState.jsx';
 import { StatusLabel } from '../components/ui/StatusLabel.jsx';
@@ -29,12 +30,20 @@ export function ClaimDetail() {
 
   const { data, setData, error, loading, reload } = useAsync(() => getClaim(id), [id]);
   const claim = data?.claim || null;
+  const isNotFound = !loading && (error?.status === 400 || error?.status === 404 || (!error && !claim));
 
-  useDocumentTitle(claim?.item ? `Claim for ${claim.item.refCode}` : 'Claim details');
+  useDocumentTitle(
+    isNotFound
+      ? 'Report not found'
+      : claim?.item
+        ? `Claim for ${claim.item.refCode}`
+        : 'Claim details'
+  );
 
   const [note, setNote] = useState('');
   const [busyAction, setBusyAction] = useState('');
   const [actionError, setActionError] = useState('');
+  const [completeConfirmOpen, setCompleteConfirmOpen] = useState(false);
 
   const claimStatus = claim?.status;
 
@@ -146,9 +155,11 @@ export function ClaimDetail() {
     setActionError('');
     try {
       await completeClaim(claim._id);
+      setCompleteConfirmOpen(false);
       await reload();
     } catch (err) {
       setActionError(err.message || 'Could not complete handover.');
+      setCompleteConfirmOpen(false);
     } finally {
       setBusyAction('');
     }
@@ -301,7 +312,7 @@ export function ClaimDetail() {
                 <Button
                   variant="primary"
                   disabled={Boolean(busyAction)}
-                  onClick={handleComplete}
+                  onClick={() => setCompleteConfirmOpen(true)}
                 >
                   {busyAction === 'complete' ? 'Updating...' : 'Mark as returned'}
                 </Button>
@@ -330,6 +341,17 @@ export function ClaimDetail() {
           />
         </div>
       </div>
+
+      <ConfirmDialog
+        open={completeConfirmOpen}
+        title="Mark item as returned?"
+        message={`Mark ${item?.title || 'this item'} as returned to ${claim.claimant?.name || 'the claimant'}? This closes the claim and can't be undone.`}
+        confirmLabel="Mark as returned"
+        confirmVariant="primary"
+        busy={busyAction === 'complete'}
+        onConfirm={handleComplete}
+        onCancel={() => setCompleteConfirmOpen(false)}
+      />
     </div>
   );
 }

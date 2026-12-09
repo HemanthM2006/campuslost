@@ -26,7 +26,10 @@ export function ItemDetail() {
   const { data, error, loading, reload } = useAsync(() => getItem(id), [id]);
   const item = data?.item || null;
 
-  useDocumentTitle(item ? `${item.refCode} ${item.title}` : 'Item details');
+  const isNotFound = !loading && (!item || error?.status === 400 || error?.status === 404);
+  useDocumentTitle(
+    isNotFound ? 'Report not found' : item ? `${item.refCode} ${item.title}` : 'Item details'
+  );
 
   const isOwner = Boolean(item?.isOwner);
   const canViewMatches = Boolean(item && (isOwner || user?.role === 'admin'));
@@ -106,6 +109,7 @@ export function ItemDetail() {
   const prefillParams = new URLSearchParams({
     category: item.category,
     zone: item.zone,
+    forLost: item._id,
   });
   if (item.floor) prefillParams.set('floor', item.floor);
 

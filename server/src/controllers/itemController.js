@@ -1,9 +1,11 @@
 import { Item } from '../models/Item.js';
 import { Claim } from '../models/Claim.js';
-import { ZONES, getCategory } from '../config/campus.js';
+import { Match } from '../models/Match.js';
+import { ZONES, campus, getCategory } from '../config/campus.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { processUploadedImages, unlinkUploadedImages } from '../middleware/upload.js';
 import { findMatchesFor } from '../services/matchService.js';
+import { scoreMatch } from '../services/matcher.js';
 import { createNotification, notifyMany } from '../services/notify.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAudit } from '../utils/audit.js';
@@ -250,6 +252,7 @@ export const createItem = asyncHandler(async (req, res) => {
     date,
     hiddenDetail,
     heldAt,
+    forLost,
     imageAlts,
   } = req.body;
 
@@ -293,6 +296,63 @@ export const createItem = asyncHandler(async (req, res) => {
 
   try {
     const created = await Item.create(itemData);
+
+    if (type === 'found' && forLost) {
+      const lostItem = await Item.findById(forLost);
+      const isValidForLost = Boolean(
+        lostItem &&
+          lostItem.type === 'lost' &&
+          ['open', 'matched'].includes(lostItem.status) &&
+          !lostItem.isHidden &&
+          lostItem.reporter.toString() !== req.user._id.toString()
+      );
+
+      if (isValidForLost) {
+        const scored = scoreMatch(lostItem, created, campus);
+        const score = scored ? scored.score : 0;
+        const breakdown = scored
+          ? scored.breakdown
+          : { category: 0, text: 0, location: 0, date: 0, attributes: 0 };
+        const sharedWords = scored ? scored.sharedWords : [];
+
+        const existingMatch = await Match.findOne({
+          lostItem: lostItem._id,
+          foundItem: created._id,
+        });
+
+        if (!existingMatch) {
+          await Match.create({
+            lostItem: lostItem._id,
+            foundItem: created._id,
+            score,
+            breakdown,
+            sharedWords,
+            status: 'suggested',
+            source: 'finder-reported',
+          });
+          await createNotification({
+            user: lostItem.reporter,
+            kind: 'match',
+            text: `Someone reported finding your "${lostItem.title}". Check the found report and start a claim.`,
+            link: `/items/${created._id}`,
+          });
+        } else {
+          await Match.updateOne(
+            { _id: existingMatch._id },
+            { $set: { score, breakdown, sharedWords, source: 'finder-reported' } }
+          );
+        }
+
+        await Item.updateMany(
+          { _id: { $in: [lostItem._id, created._id] }, status: 'open' },
+          { $set: { status: 'matched' } }
+        );
+        if (created.status === 'open') {
+          created.status = 'matched';
+        }
+      }
+    }
+
     await findMatchesFor(created);
 
     const fresh = await Item.findById(created._id)
