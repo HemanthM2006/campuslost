@@ -1,39 +1,47 @@
 .box {
-  padding: var(--space-6);
+  padding: var(--space-7) var(--space-6);
   background-color: var(--card-surface);
   border: 1px solid var(--card-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  text-align: center;
   gap: var(--space-3);
 }
 
 .embedded {
-  padding: var(--space-5);
+  padding: var(--space-7) var(--space-5);
   background-color: var(--surface);
+  background-image: radial-gradient(60% 80% at 50% 0%, rgba(185, 62, 11, 0.05) 0%, rgba(185, 62, 11, 0) 70%);
   border: 1px dashed var(--rule);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  text-align: center;
   gap: var(--space-3);
 }
 
 .iconTile {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-md);
-  background-color: var(--tile-bg);
-  color: var(--ink-2);
+  position: relative;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--space-1);
+  border-radius: 50%;
+  background-color: var(--card-surface);
+  color: var(--accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 0 0 8px rgba(185, 62, 11, 0.06), 0 0 0 1px var(--card-border),
+    0 8px 18px -8px rgba(15, 27, 45, 0.25);
 }
 
 .message {
   margin: 0;
+  max-width: 44ch;
   color: var(--ink-2);
   font-size: var(--text-sm);
 }

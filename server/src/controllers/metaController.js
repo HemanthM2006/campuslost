@@ -10,6 +10,7 @@ export const getMeta = asyncHandler(async (req, res) => {
     floors: FLOORS,
     desk: DESK,
     passwordResetEnabled: !env.IS_PROD || env.SMTP_CONFIGURED,
+    directPasswordReset: env.NODE_ENV === 'development' && !env.IS_PROD && !env.SMTP_CONFIGURED,
   });
 });
 

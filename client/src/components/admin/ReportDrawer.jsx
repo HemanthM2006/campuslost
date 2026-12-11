@@ -204,7 +204,19 @@ export function ReportDrawer({
                             <RefCode code={other?.refCode} />{' '}
                             <Link to={`/items/${other?._id}`}>{other?.title || 'Report'}</Link>
                           </div>
-                          <span className={styles.scoreBadge}>{m.score}%</span>
+                          <span
+                            className={styles.scoreBadge}
+                            title={
+                              typeof m.privateScore === 'number'
+                                ? `${m.privateScore}% when the finder's private notes are included`
+                                : undefined
+                            }
+                          >
+                            {m.score}%
+                            {typeof m.privateScore === 'number' && m.privateScore !== m.score
+                              ? ` (private ${m.privateScore}%)`
+                              : ''}
+                          </span>
                         </li>
                       );
                     })}

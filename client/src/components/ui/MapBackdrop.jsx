@@ -91,6 +91,11 @@ export function MapBackdrop({
               {pins.map((pin) => (
                 <g key={`${pin.cx}-${pin.cy}`} transform={`translate(${pin.cx} ${pin.cy})`}>
                   <circle
+                    r="17"
+                    className={styles.pinPulseOuter}
+                    style={{ animationDelay: pin.delay }}
+                  />
+                  <circle
                     r="11"
                     className={styles.pinPulse}
                     style={{ animationDelay: pin.delay }}

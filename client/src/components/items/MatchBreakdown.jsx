@@ -5,6 +5,8 @@ import { Button } from '../ui/Button.jsx';
 import { RefCode } from '../ui/RefCode.jsx';
 import styles from './MatchBreakdown.module.css';
 
+const NEGATIVE_REASON = /differ/i;
+
 const PARTS = [
   { key: 'category', label: 'Category', max: 30 },
   { key: 'text', label: 'Text', max: 25 },
@@ -12,6 +14,19 @@ const PARTS = [
   { key: 'date', label: 'Date', max: 15 },
   { key: 'attributes', label: 'Attributes', max: 10 },
 ];
+
+const TIER_LABEL = {
+  'very-likely': 'Very likely a match',
+  likely: 'Likely a match',
+  possible: 'Possible match',
+};
+
+function tierOf(match) {
+  if (match.tier) return match.tier;
+  if (match.score >= 85) return 'very-likely';
+  if (match.score >= 65) return 'likely';
+  return 'possible';
+}
 
 export function MatchBreakdown({
   match,
@@ -69,6 +84,29 @@ export function MatchBreakdown({
 
   const isFinderReported =
     match.source === 'finder-reported' && (!currentItemId || lost._id === currentItemId);
+  const tier = tierOf(match);
+  const isLearned = match.engine === 'ml';
+  const reasons = Array.isArray(match.reasons) ? match.reasons : [];
+
+  const bars = (
+    <div className={styles.bars}>
+      {PARTS.map((part) => {
+        const val = match.breakdown?.[part.key] ?? 0;
+        const pct = Math.min(100, Math.max(0, Math.round((val / part.max) * 100)));
+        return (
+          <div key={part.key} className={styles.barRow}>
+            <span className={styles.barLabel}>{part.label}</span>
+            <div className={styles.track} aria-hidden="true">
+              <div className={styles.fill} style={{ width: `${pct}%` }} />
+            </div>
+            <span className={styles.barValue}>
+              {Math.round(val)}/{part.max}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
 
   return (
     <div className={styles.card}>
@@ -89,8 +127,8 @@ export function MatchBreakdown({
           <span className={styles.reportedBadge}>Reported by the finder</span>
         ) : (
           <div className={styles.scoreBox}>
-            <span className={styles.scoreNum}>{match.score}</span>
-            <span className={styles.scoreMax}>/100</span>
+            <span className={styles.scoreNum}>{match.score}%</span>
+            <span className={styles.scoreMax}> match</span>
           </div>
         )}
       </div>
@@ -99,25 +137,37 @@ export function MatchBreakdown({
 
       {!isFinderReported && (
         <>
-          <p className={styles.sentence}>{buildSummarySentence()}</p>
-
-          <div className={styles.bars}>
-            {PARTS.map((part) => {
-              const val = match.breakdown?.[part.key] ?? 0;
-              const pct = Math.min(100, Math.max(0, Math.round((val / part.max) * 100)));
-              return (
-                <div key={part.key} className={styles.barRow}>
-                  <span className={styles.barLabel}>{part.label}</span>
-                  <div className={styles.track} aria-hidden="true">
-                    <div className={styles.fill} style={{ width: `${pct}%` }} />
-                  </div>
-                  <span className={styles.barValue}>
-                    {Math.round(val)}/{part.max}
-                  </span>
-                </div>
-              );
-            })}
+          <div className={styles.tierRow}>
+            <span className={`${styles.tier} ${styles[`tier-${tier}`]}`}>{TIER_LABEL[tier]}</span>
+            {isLearned && <span className={styles.engineNote}>Confidence from the CampusLost match model</span>}
           </div>
+
+          {reasons.length > 0 ? (
+            <ul className={styles.reasons} aria-label="Why this matched">
+              {reasons.map((r) => (
+                <li key={r} className={NEGATIVE_REASON.test(r) ? styles.reasonAgainst : styles.reason}>
+                  {r}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className={styles.sentence}>{buildSummarySentence()}</p>
+          )}
+
+          {typeof match.privateScore === 'number' && (
+            <p className={styles.privateNote}>
+              Admin only: {match.privateScore}% when the finder&apos;s private notes are included.
+            </p>
+          )}
+
+          {isLearned ? (
+            <details className={styles.details}>
+              <summary>Rule-based checks</summary>
+              {bars}
+            </details>
+          ) : (
+            bars
+          )}
         </>
       )}
 

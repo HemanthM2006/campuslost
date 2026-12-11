@@ -23,6 +23,11 @@ const TRUST_PROXY = Number(process.env.TRUST_PROXY ?? 1);
 const ALLOWED_EMAIL_DOMAIN = (process.env.ALLOWED_EMAIL_DOMAIN || '').trim().toLowerCase();
 const MATCH_THRESHOLD = Number(process.env.MATCH_THRESHOLD || 50);
 const RETENTION_DAYS = Number(process.env.RETENTION_DAYS || 60);
+const MATCH_ENGINE = (process.env.MATCH_ENGINE || 'ml').trim().toLowerCase();
+const ML_MODEL_DIR = process.env.ML_MODEL_DIR
+  ? path.resolve(serverRoot, process.env.ML_MODEL_DIR)
+  : path.join(serverRoot, 'ml-model');
+const ML_THREADS = Number(process.env.ML_THREADS || 1);
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const SMTP_HOST = (process.env.SMTP_HOST || '').trim();
@@ -78,6 +83,12 @@ if (Number.isNaN(TRUST_PROXY) || TRUST_PROXY < 0) {
 if (Number.isNaN(MATCH_THRESHOLD) || MATCH_THRESHOLD < 0 || MATCH_THRESHOLD > 100) {
   throw new Error('MATCH_THRESHOLD must be between 0 and 100');
 }
+if (!['ml', 'rules'].includes(MATCH_ENGINE)) {
+  throw new Error('MATCH_ENGINE must be "ml" or "rules"');
+}
+if (!Number.isInteger(ML_THREADS) || ML_THREADS < 1) {
+  throw new Error('ML_THREADS must be a positive whole number');
+}
 if (Number.isNaN(RETENTION_DAYS) || RETENTION_DAYS <= 0) {
   throw new Error('RETENTION_DAYS must be a positive number');
 }
@@ -94,6 +105,9 @@ export const env = {
   ALLOWED_EMAIL_DOMAIN,
   MATCH_THRESHOLD,
   RETENTION_DAYS,
+  MATCH_ENGINE,
+  ML_MODEL_DIR,
+  ML_THREADS,
   ADMIN_EMAIL,
   ADMIN_PASSWORD,
   SMTP_HOST,

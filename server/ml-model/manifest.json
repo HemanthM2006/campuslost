@@ -1,0 +1,56 @@
+{
+  "version": "20261211-033320",
+  "trained_on": "kaggle",
+  "quick": false,
+  "devices": [
+    "cuda:0",
+    "cuda:1"
+  ],
+  "base_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "embedder": "finetuned",
+  "embedder_retrieval": {
+    "base": {
+      "mrr": 0.8645833333333334,
+      "top1": 0.7916666666666666
+    },
+    "finetuned": {
+      "mrr": 0.9791666666666666,
+      "top1": 0.9583333333333334
+    }
+  },
+  "embedding_dim": 384,
+  "n_objects": 60000,
+  "n_pairs": 342094,
+  "classifier": {
+    "params": {
+      "max_depth": 4,
+      "eta": 0.05,
+      "min_child_weight": 1
+    },
+    "trees": 646
+  },
+  "metrics": {
+    "test_auc": 0.952641290455377,
+    "test_logloss": 0.17766622671538182,
+    "test_precision@0.5": 0.7234042286872864,
+    "test_recall@0.5": 0.6294891813517733,
+    "test_precision@0.65": 0.8598223328590393,
+    "test_recall@0.65": 0.3885790765112648,
+    "test_precision@0.85": 0.9412935376167297,
+    "test_recall@0.85": 0.21101940664733437
+  },
+  "eval_set": {
+    "pairs": 24,
+    "ml_top1": 24,
+    "rule_top1": 23,
+    "ml_median_true_score": 79.0,
+    "rule_median_true_score": 77.5,
+    "ml_true_ge85": 7,
+    "ml_true_ge65": 16,
+    "ml_true_ge50": 20,
+    "rule_true_ge50": 24,
+    "ml_private_median_true_score": 84.0,
+    "ml_false_ge50": 0,
+    "rule_false_ge50": 16
+  }
+}

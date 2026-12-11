@@ -80,7 +80,7 @@ export async function dispatchNotificationEmails(entries, options = {}) {
         lastMessageEmailAt.set(cooldownKey, now);
       }
 
-      const subject = resolveSubject(entry.kind);
+      const subject = entry.subject || resolveSubject(entry.kind);
       const body = buildEmailBody(entry.text, entry.link);
 
       if (smtpReady || options.sendEmail || customEmailSender) {
@@ -98,16 +98,19 @@ export async function dispatchNotificationEmails(entries, options = {}) {
   }
 }
 
-export async function createNotification({ user, kind, text, link = '' }) {
+export async function createNotification({ user, kind, text, link = '', subject = '' }) {
   if (!user) return null;
   const doc = await Notification.create({ user, kind, text, link });
-  void dispatchNotificationEmails([{ user, kind, text, link }]);
+  void dispatchNotificationEmails([{ user, kind, text, link, subject }]);
   return doc;
 }
 
 export async function notifyMany(items) {
   if (!items || !items.length) return [];
-  const docs = await Notification.insertMany(items);
+  // `subject` only customises the email; it is not stored on the notification.
+  const docs = await Notification.insertMany(
+    items.map(({ user, kind, text, link = '' }) => ({ user, kind, text, link }))
+  );
   void dispatchNotificationEmails(items);
   return docs;
 }

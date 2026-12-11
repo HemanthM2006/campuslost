@@ -1,4 +1,4 @@
-const STOPWORDS = new Set([
+export const STOPWORDS = new Set([
   'a', 'an', 'the', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of',
   'with', 'by', 'from', 'as', 'is', 'was', 'are', 'were', 'be', 'been', 'being',
   'it', 'its', 'this', 'that', 'these', 'those', 'my', 'your', 'his', 'her',
@@ -9,7 +9,7 @@ const STOPWORDS = new Set([
   'there', 'here', 'when', 'where', 'which', 'who', 'what',
 ]);
 
-const SYNONYMS = new Map([
+export const SYNONYMS = new Map([
   ['mobile', 'phone'],
   ['mobiles', 'phone'],
   ['cellphone', 'phone'],
@@ -31,6 +31,22 @@ const SYNONYMS = new Map([
   ['purses', 'wallet'],
   ['idcard', 'id'],
   ['idcards', 'id'],
+  ['smartphone', 'phone'],
+  ['smartphones', 'phone'],
+  ['sipper', 'bottle'],
+  ['sippers', 'bottle'],
+  ['tumbler', 'bottle'],
+  ['tumblers', 'bottle'],
+  ['backpack', 'bag'],
+  ['backpacks', 'bag'],
+  ['rucksack', 'bag'],
+  ['bagpack', 'bag'],
+  ['tiffin', 'lunchbox'],
+  ['keyring', 'keychain'],
+  ['keyrings', 'keychain'],
+  ['sweatshirt', 'hoodie'],
+  ['grey', 'gray'],
+  ['wristwatch', 'watch'],
 ]);
 
 export function tokenize(text) {

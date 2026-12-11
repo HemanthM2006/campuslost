@@ -98,6 +98,17 @@ const itemSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // Cached text embedding for the learned matcher (never sent to clients).
+    embedding: {
+      type: [Number],
+      select: false,
+      default: undefined,
+    },
+    embeddingKey: {
+      type: String,
+      select: false,
+      default: undefined,
+    },
     heldAt: {
       type: String,
       enum: ['with-finder', 'at-desk'],

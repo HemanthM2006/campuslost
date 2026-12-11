@@ -69,9 +69,10 @@ typography:
     fontWeight: 500
     lineHeight: 1.4
 rounded:
-  sm: "6px"
-  md: "10px"
-  lg: "12px"
+  sm: "8px"
+  md: "12px"
+  lg: "18px"
+  xl: "24px"
 spacing:
   xs: "4px"
   sm: "8px"
@@ -158,14 +159,14 @@ Surfaces sit cleanly in three tiers: the patterned `#F3F5F7` canvas, soft-shadow
 
 ## Shapes
 
-- **Cards, floating panels, and 3:2 card photo frames**: `12px` (`--radius-lg`).
-- **Inputs, selects, buttons, filter chips, category tiles, and compact rows**: `10px` (`--radius-md`).
-- **Status pills, small badges, and overflow buttons**: `6px` (`--radius-sm`).
+- **Cards and floating panels**: `18px` (`--radius-lg`); Home section cards and the floating search panel use `24px` (`--radius-xl`).
+- **Inputs, selects, buttons, filter chips, category tiles, card photo frames, and compact rows**: `12px` (`--radius-md`).
+- **Status pills, small badges, and overflow buttons**: `8px` (`--radius-sm`).
 
 ## Components
 
 ### Buttons
-- **Shape**: `10px` radius (`--radius-md`), `48px` min-height (`36px` `.sm` desktop, `44px` mobile), `150ms ease` transitions.
+- **Shape**: `12px` radius (`--radius-md`), `48px` min-height (`36px` `.sm` desktop, `44px` mobile), `150ms ease` transitions.
 - **Variants**: `.primary` (`#B93E0B` fill, `#FFFFFF` text), `.secondary` (`#FFFFFF` fill, `1px solid #C6CCD1`), `.ghost` (transparent, `1px solid #C6CCD1`), `.danger` (transparent, `1px solid #A1271B` text/border).
 
 ### Cards (`ItemCard`) & Compact Rows (`ItemRow`)
@@ -195,3 +196,18 @@ Surfaces sit cleanly in three tiers: the patterned `#F3F5F7` canvas, soft-shadow
 ### Don't:
 - **Don't** add gradients outside the documented `--navy-900` -> `--navy-800` directional hero/panel/sidebar/stats surfaces, and never use radial gradients or `backdrop-filter` glass blur.
 - **Don't** add em dashes, emojis, exclamation-mark marketing copy, banned font stacks (`Inter`, `Space Grotesk`, `Geist`, `system-ui`), or staggered card reveal animations.
+
+## Visual polish layer (Dec 2026)
+
+- **Depth**: Layered, softer shadows (`--shadow-card`, `--shadow-card-hover`, `--shadow-elevated`, `--shadow-lg`) with negative spread for a floating feel.
+- **Navy surfaces**: `--gradient-navy` adds a soft blue glow (top right) and orange glow (bottom left) to the hero bands, auth brand panels, and stats banner. All text pairs stay above `7:1` at the glow peaks.
+- **Primary actions**: `--gradient-accent` / `--gradient-accent-hover` (every stop `>= 4.8:1` with white text) plus `--glow-accent` on hover.
+- **Glass**: The scrolled header and Home search panel use translucent white with `backdrop-filter` blur, falling back to solid white where unsupported.
+- **Focus**: Inputs, selects, date fields, textareas, and the location picker add a soft `--ring-focus` halo alongside the existing `2px` accent outline.
+- **Canvas**: Faint blue and orange radial washes sit over the contour pattern; `<main>` fades in on route change (opacity only, disabled under reduced motion).
+- **Tabs**: Student portal tabs (`Tabs.jsx`) and Admin section tabs use a segmented control: recessed `--surface` track, white raised active segment, and pill count badges (orange on the active tab). The student track scrolls sideways on small screens.
+- **Status pills**: Fully rounded (`--radius-pill`) with a faint inset ring; lifecycle dots have a soft halo.
+- **Stat tiles**: Student summary tiles and Admin dashboard metric cards are buttons with a tinted icon badge and a matching gradient wash (amber, blue, teal, and Lost/Found tints). Student tiles jump to their tab.
+- **Wizard stepper**: The active step is a raised pill with an orange-gradient number. Completed steps show a green check, and the progress bar has an orange glow.
+- **Admin portal**: The sidebar has corner glows and an orange-gradient active item. Tables sit in a rounded bordered frame with uppercase column headers, and hovering a clickable row shows an orange edge.
+- **Empty states**: Centered, with a haloed circular icon badge.

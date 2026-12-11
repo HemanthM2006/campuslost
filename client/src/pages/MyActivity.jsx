@@ -11,6 +11,7 @@ import { PageHero } from '../components/layout/PageHero.jsx';
 import { ItemRowSkeleton } from '../components/skeletons/ItemRowSkeleton.jsx';
 import { MatchListSkeleton } from '../components/skeletons/MatchListSkeleton.jsx';
 import { TableSkeleton } from '../components/skeletons/TableSkeleton.jsx';
+import { Button } from '../components/ui/Button.jsx';
 import { EmptyState } from '../components/ui/EmptyState.jsx';
 import { ErrorState } from '../components/ui/ErrorState.jsx';
 import { RefCode } from '../components/ui/RefCode.jsx';
@@ -81,6 +82,9 @@ export function MyActivity() {
     ...(myClaims.data?.claims || []),
     ...(incomingClaims.data?.claims || []),
   ].filter((claim) => claim.status === 'pending').length;
+  const incomingPendingCount = (incomingClaims.data?.claims || []).filter(
+    (claim) => claim.status === 'pending'
+  ).length;
 
   const tabs = [
     { id: 'reports', label: 'My reports', count: myReportsList.length },
@@ -100,6 +104,16 @@ export function MyActivity() {
 
   const myItemIdSet = new Set(myReportsList.map((i) => i._id));
 
+  // Strong matches for things this user lost: shown as a banner above the tabs.
+  const strongFinds = (myMatches.data?.matches || []).filter(
+    (m) =>
+      (m.tier === 'very-likely' || m.tier === 'likely' || m.source === 'finder-reported') &&
+      (m.lostItem?.isOwner || myItemIdSet.has(m.lostItem?._id)) &&
+      m.foundItem &&
+      !m.foundItem.isOwner
+  );
+  const topFind = strongFinds[0];
+
   return (
     <div className={styles.page}>
       <PageHero
@@ -110,26 +124,99 @@ export function MyActivity() {
 
       <div className={styles.container}>
         <div className={styles.floatingCard}>
+          {topFind && (
+            <div className={styles.goodNews} role="status">
+              <div>
+                <p className={styles.goodNewsTitle}>
+                  {strongFinds.length > 1
+                    ? `Good news: ${strongFinds.length} of your lost items have likely been found`
+                    : topFind.source === 'finder-reported'
+                      ? `Good news: someone reported finding your "${topFind.lostItem.title}"`
+                      : `Good news: your "${topFind.lostItem.title}" has ${
+                          topFind.tier === 'very-likely' ? 'very likely' : 'likely'
+                        } been found`}
+                </p>
+                <p className={styles.goodNewsText}>
+                  {strongFinds.length > 1
+                    ? 'Check each match and start a claim for the ones that are yours.'
+                    : `${topFind.source === 'finder-reported' ? 'Finder report' : `${topFind.score}% match`}: "${topFind.foundItem.title}". ${
+                        topFind.foundItem.heldAt === 'at-desk'
+                          ? 'It is at the Security desk in the Admin building; bring your college ID.'
+                          : 'Start a claim to arrange the handover with the finder.'
+                      }`}
+                </p>
+              </div>
+              <div className={styles.goodNewsActions}>
+                {strongFinds.length === 1 &&
+                  ['open', 'matched', 'claim-pending'].includes(topFind.foundItem.status) && (
+                    <Button size="sm" variant="primary" to={`/items/${topFind.foundItem._id}/claim`}>
+                      Claim it
+                    </Button>
+                  )}
+                {activeTab !== 'matches' && (
+                  <Button size="sm" onClick={() => handleTabChange('matches')}>
+                    See matches
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className={styles.summaryBar}>
             <div className={styles.summaryStats}>
-              <div className={styles.summaryStat}>
-                <span className={styles.summaryNum}>
-                  {myItems.loading ? '...' : openReportCount}
+              <button
+                type="button"
+                className={`${styles.summaryStat} ${styles.statReports}`}
+                onClick={() => handleTabChange('reports')}
+              >
+                <span className={styles.statIcon} aria-hidden="true">
+                  <FileText size={18} />
                 </span>
-                <span className={styles.summaryLabel}>My open reports</span>
-              </div>
-              <div className={styles.summaryStat}>
-                <span className={styles.summaryNum}>
-                  {myMatches.loading ? '...' : newMatchesCount}
+                <span className={styles.statCopy}>
+                  <span className={styles.summaryNum}>
+                    {myItems.loading ? '...' : openReportCount}
+                  </span>
+                  <span className={styles.summaryLabel}>My open reports</span>
                 </span>
-                <span className={styles.summaryLabel}>New matches</span>
-              </div>
-              <div className={styles.summaryStat}>
-                <span className={styles.summaryNum}>
-                  {myClaims.loading || incomingClaims.loading ? '...' : pendingClaimsCount}
+              </button>
+              <button
+                type="button"
+                className={`${styles.summaryStat} ${styles.statMatches}`}
+                onClick={() => handleTabChange('matches')}
+              >
+                <span className={styles.statIcon} aria-hidden="true">
+                  <Compass size={18} />
                 </span>
-                <span className={styles.summaryLabel}>Pending claims</span>
-              </div>
+                <span className={styles.statCopy}>
+                  <span className={styles.summaryNum}>
+                    {myMatches.loading ? '...' : newMatchesCount}
+                  </span>
+                  <span className={styles.summaryLabel}>New matches</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                className={`${styles.summaryStat} ${styles.statClaims}`}
+                onClick={() => handleTabChange(incomingPendingCount > 0 ? 'claims-incoming' : 'claims-mine')}
+              >
+                <span className={styles.statIcon} aria-hidden="true">
+                  <ClipboardCheck size={18} />
+                </span>
+                <span className={styles.statCopy}>
+                  <span className={styles.summaryNum}>
+                    {myClaims.loading || incomingClaims.loading ? '...' : pendingClaimsCount}
+                  </span>
+                  <span className={styles.summaryLabel}>Pending claims</span>
+                </span>
+              </button>
+            </div>
+            <div className={styles.quickActions}>
+              <Button size="sm" variant="primary" to="/report/lost">
+                Report lost
+              </Button>
+              <Button size="sm" to="/report/found">
+                Report found
+              </Button>
             </div>
           </div>
 

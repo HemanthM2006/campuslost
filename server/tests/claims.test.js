@@ -681,8 +681,8 @@ test('claim without lostItem auto-links unique active Match and marks lost item 
   assert.ok(
     loserNotifsAfterMatch.some(
       (n) =>
-        n.text.includes(`found report "${foundItem.title}"`) &&
-        n.text.includes(`for your lost "${lostItem.title}"`)
+        n.text.includes(`"${foundItem.title}" was reported found`) &&
+        n.text.includes(`your lost "${lostItem.title}"`)
     )
   );
   const finderNotifsAfterMatch = await Notification.find({
@@ -692,8 +692,8 @@ test('claim without lostItem auto-links unique active Match and marks lost item 
   assert.ok(
     finderNotifsAfterMatch.some(
       (n) =>
-        n.text.includes(`lost report "${lostItem.title}"`) &&
-        n.text.includes(`for the "${foundItem.title}" you reported`)
+        n.text.includes(`reported "${lostItem.title}" lost`) &&
+        n.text.includes(`The "${foundItem.title}" you found`)
     )
   );
 
@@ -813,7 +813,7 @@ test('forLost links found report to open lost item and ignores invalid forLost t
     link: `/items/${foundForLost._id}`,
   }).lean();
   assert.equal(ownerNotifs.length, 1);
-  assert.ok(ownerNotifs[0].text.includes(`Someone reported finding your "${openLost.title}"`));
+  assert.ok(ownerNotifs[0].text.includes(`someone reported finding your "${openLost.title}"`));
 
   // Running findMatchesFor again does not delete finder-reported Match or duplicate notification
   await findMatchesFor(updatedFound);

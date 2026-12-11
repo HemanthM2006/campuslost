@@ -10,10 +10,12 @@
     "start": "node src/server.js",
     "dev": "node ./node_modules/nodemon/bin/nodemon.js src/server.js",
     "seed": "node src/seed/seed.js",
-    "test": "node --test tests/matcher.test.js tests/claims.test.js",
+    "test": "node --test tests/matcher.test.js tests/mlParity.test.js tests/claims.test.js",
+    "ml:spec": "node scripts/exportMlSpec.js",
     "smoke": "node scripts/smoke.js"
   },
   "dependencies": {
+    "@huggingface/transformers": "^3.8.1",
     "bcryptjs": "^3.0.3",
     "compression": "^1.8.2",
     "cookie-parser": "^1.4.7",

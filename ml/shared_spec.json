@@ -1,0 +1,454 @@
+{
+  "stopwords": [
+    "a",
+    "an",
+    "the",
+    "and",
+    "or",
+    "but",
+    "in",
+    "on",
+    "at",
+    "to",
+    "for",
+    "of",
+    "with",
+    "by",
+    "from",
+    "as",
+    "is",
+    "was",
+    "are",
+    "were",
+    "be",
+    "been",
+    "being",
+    "it",
+    "its",
+    "this",
+    "that",
+    "these",
+    "those",
+    "my",
+    "your",
+    "his",
+    "her",
+    "our",
+    "their",
+    "me",
+    "him",
+    "she",
+    "he",
+    "we",
+    "they",
+    "them",
+    "i",
+    "you",
+    "near",
+    "around",
+    "after",
+    "before",
+    "into",
+    "onto",
+    "out",
+    "up",
+    "down",
+    "has",
+    "have",
+    "had",
+    "do",
+    "does",
+    "did",
+    "will",
+    "would",
+    "can",
+    "could",
+    "should",
+    "just",
+    "very",
+    "some",
+    "any",
+    "no",
+    "not",
+    "so",
+    "if",
+    "then",
+    "there",
+    "here",
+    "when",
+    "where",
+    "which",
+    "who",
+    "what"
+  ],
+  "synonyms": {
+    "mobile": "phone",
+    "mobiles": "phone",
+    "cellphone": "phone",
+    "cellphones": "phone",
+    "earbud": "earphones",
+    "earbuds": "earphones",
+    "headphone": "earphones",
+    "headphones": "earphones",
+    "airpod": "earphones",
+    "airpods": "earphones",
+    "spec": "spectacles",
+    "specs": "spectacles",
+    "glasses": "spectacles",
+    "flask": "bottle",
+    "flasks": "bottle",
+    "adapter": "charger",
+    "adapters": "charger",
+    "purse": "wallet",
+    "purses": "wallet",
+    "idcard": "id",
+    "idcards": "id",
+    "smartphone": "phone",
+    "smartphones": "phone",
+    "sipper": "bottle",
+    "sippers": "bottle",
+    "tumbler": "bottle",
+    "tumblers": "bottle",
+    "backpack": "bag",
+    "backpacks": "bag",
+    "rucksack": "bag",
+    "bagpack": "bag",
+    "tiffin": "lunchbox",
+    "keyring": "keychain",
+    "keyrings": "keychain",
+    "sweatshirt": "hoodie",
+    "grey": "gray",
+    "wristwatch": "watch"
+  },
+  "color_families": {
+    "black": "black",
+    "white": "white",
+    "cream": "white",
+    "ivory": "white",
+    "offwhite": "white",
+    "gray": "gray",
+    "silver": "gray",
+    "ash": "gray",
+    "charcoal": "gray",
+    "blue": "blue",
+    "navy": "blue",
+    "sky": "blue",
+    "teal": "blue",
+    "turquoise": "blue",
+    "cyan": "blue",
+    "aqua": "blue",
+    "red": "red",
+    "maroon": "red",
+    "crimson": "red",
+    "wine": "red",
+    "burgundy": "red",
+    "pink": "pink",
+    "rose": "pink",
+    "magenta": "pink",
+    "peach": "pink",
+    "green": "green",
+    "olive": "green",
+    "mint": "green",
+    "lime": "green",
+    "yellow": "yellow",
+    "mustard": "yellow",
+    "orange": "orange",
+    "purple": "purple",
+    "violet": "purple",
+    "lavender": "purple",
+    "brown": "brown",
+    "tan": "brown",
+    "beige": "brown",
+    "khaki": "brown",
+    "golden": "gold",
+    "gold": "gold",
+    "transparent": "transparent",
+    "clear": "transparent"
+  },
+  "feature_names": [
+    "emb_cos",
+    "tok_cos",
+    "tok_jaccard",
+    "shared_ident",
+    "hidden_overlap",
+    "hidden_ident",
+    "has_hidden",
+    "color_match",
+    "color_conflict",
+    "brand_match",
+    "brand_conflict",
+    "same_zone",
+    "same_floor",
+    "floor_conflict",
+    "zone_hops",
+    "any_other_zone",
+    "loc_detail_overlap",
+    "delta_days",
+    "min_tokens",
+    "is_sensitive"
+  ],
+  "categories": [
+    {
+      "id": "id-card",
+      "label": "ID card",
+      "sensitive": true
+    },
+    {
+      "id": "wallet",
+      "label": "Wallet",
+      "sensitive": true
+    },
+    {
+      "id": "phone",
+      "label": "Phone",
+      "sensitive": true
+    },
+    {
+      "id": "keys",
+      "label": "Keys",
+      "sensitive": true
+    },
+    {
+      "id": "laptop",
+      "label": "Laptop",
+      "sensitive": true
+    },
+    {
+      "id": "earphones",
+      "label": "Earphones",
+      "sensitive": false
+    },
+    {
+      "id": "charger",
+      "label": "Charger",
+      "sensitive": false
+    },
+    {
+      "id": "calculator",
+      "label": "Calculator",
+      "sensitive": false
+    },
+    {
+      "id": "water-bottle",
+      "label": "Water bottle",
+      "sensitive": false
+    },
+    {
+      "id": "bag",
+      "label": "Bag",
+      "sensitive": false
+    },
+    {
+      "id": "books-notes",
+      "label": "Books & notes",
+      "sensitive": false
+    },
+    {
+      "id": "umbrella",
+      "label": "Umbrella",
+      "sensitive": false
+    },
+    {
+      "id": "watch-jewellery",
+      "label": "Watch & jewellery",
+      "sensitive": false
+    },
+    {
+      "id": "clothing",
+      "label": "Clothing",
+      "sensitive": false
+    },
+    {
+      "id": "spectacles",
+      "label": "Spectacles",
+      "sensitive": false
+    },
+    {
+      "id": "other",
+      "label": "Other",
+      "sensitive": false
+    }
+  ],
+  "floors": [
+    "basement",
+    "ground",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+  ],
+  "zones": [
+    {
+      "id": "front-gate",
+      "label": "Front gate",
+      "indoor": false,
+      "adjacent": [
+        "two-wheeler-parking",
+        "four-wheeler-parking"
+      ]
+    },
+    {
+      "id": "back-gate",
+      "label": "Back gate",
+      "indoor": false,
+      "adjacent": [
+        "hostel-mess",
+        "cricket-ground"
+      ]
+    },
+    {
+      "id": "two-wheeler-parking",
+      "label": "2 wheeler parking",
+      "indoor": false,
+      "adjacent": [
+        "front-gate",
+        "four-wheeler-parking"
+      ]
+    },
+    {
+      "id": "four-wheeler-parking",
+      "label": "4 wheeler parking",
+      "indoor": false,
+      "adjacent": [
+        "front-gate",
+        "two-wheeler-parking"
+      ]
+    },
+    {
+      "id": "university-building",
+      "label": "Atria University building",
+      "indoor": true,
+      "adjacent": [
+        "admin-building",
+        "quadrangle"
+      ]
+    },
+    {
+      "id": "admin-building",
+      "label": "Admin building",
+      "indoor": true,
+      "adjacent": [
+        "university-building",
+        "exam-section",
+        "library",
+        "quadrangle",
+        "lift-admin"
+      ]
+    },
+    {
+      "id": "exam-section",
+      "label": "Exam section",
+      "indoor": true,
+      "adjacent": [
+        "admin-building"
+      ]
+    },
+    {
+      "id": "library",
+      "label": "Library",
+      "indoor": true,
+      "adjacent": [
+        "admin-building",
+        "quadrangle"
+      ]
+    },
+    {
+      "id": "seminar-hall",
+      "label": "Seminar hall",
+      "indoor": true,
+      "adjacent": [
+        "quadrangle",
+        "lift-seminar"
+      ]
+    },
+    {
+      "id": "quadrangle",
+      "label": "Quadrangle",
+      "indoor": false,
+      "adjacent": [
+        "university-building",
+        "admin-building",
+        "library",
+        "seminar-hall",
+        "lift-seminar",
+        "canteen"
+      ]
+    },
+    {
+      "id": "lift-admin",
+      "label": "Lift near Admin building",
+      "indoor": true,
+      "adjacent": [
+        "admin-building"
+      ]
+    },
+    {
+      "id": "lift-seminar",
+      "label": "Lift near Seminar hall (Quadrangle)",
+      "indoor": true,
+      "adjacent": [
+        "seminar-hall",
+        "quadrangle"
+      ]
+    },
+    {
+      "id": "canteen",
+      "label": "Canteen",
+      "indoor": true,
+      "adjacent": [
+        "quadrangle"
+      ]
+    },
+    {
+      "id": "hostel-mess",
+      "label": "Hostel mess",
+      "indoor": true,
+      "adjacent": [
+        "back-gate"
+      ]
+    },
+    {
+      "id": "cricket-ground",
+      "label": "Cricket ground",
+      "indoor": false,
+      "adjacent": [
+        "back-gate",
+        "football-turf",
+        "ncc-range"
+      ]
+    },
+    {
+      "id": "football-turf",
+      "label": "Football turf",
+      "indoor": false,
+      "adjacent": [
+        "cricket-ground",
+        "volleyball-court"
+      ]
+    },
+    {
+      "id": "volleyball-court",
+      "label": "Volleyball and throwball court",
+      "indoor": false,
+      "adjacent": [
+        "football-turf"
+      ]
+    },
+    {
+      "id": "ncc-range",
+      "label": "NCC firing range",
+      "indoor": false,
+      "adjacent": [
+        "cricket-ground"
+      ]
+    },
+    {
+      "id": "other",
+      "label": "Other (describe in location detail)",
+      "indoor": false,
+      "adjacent": []
+    }
+  ]
+}

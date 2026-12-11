@@ -140,22 +140,39 @@ export const forgotPassword = asyncHandler(async (req, res, next) => {
     );
   }
 
+  const isDirectDevReset = env.NODE_ENV === 'development' && !env.IS_PROD && !env.SMTP_CONFIGURED;
   const normalizedEmail = String(req.body.email || '').trim().toLowerCase();
   const genericMessage = 'If an account matches that email, a password reset link has been sent.';
 
   if (!normalizedEmail) {
+    if (isDirectDevReset) {
+      return next(new AppError('Email is required', 400, { email: 'Email is required' }));
+    }
     return res.json({ ok: true, message: genericMessage });
   }
 
   const user = await User.findOne({ email: normalizedEmail });
-  const isProtectedAdmin = Boolean(
-    !user ||
-      user.role === 'admin' ||
-      (env.ADMIN_EMAIL && user.email.toLowerCase() === env.ADMIN_EMAIL) ||
-      user.isBanned
+  const isAdminAccount = Boolean(
+    user &&
+      (user.role === 'admin' || (env.ADMIN_EMAIL && user.email.toLowerCase() === env.ADMIN_EMAIL))
   );
 
-  if (isProtectedAdmin) {
+  if (isDirectDevReset) {
+    if (!user || user.isBanned) {
+      return next(
+        new AppError('No active account found with that email', 404, {
+          email: 'No active account found with that email',
+        })
+      );
+    }
+    if (isAdminAccount) {
+      return next(
+        new AppError('The Security desk admin password cannot be reset here', 403, {
+          email: 'Admin password cannot be reset here',
+        })
+      );
+    }
+  } else if (!user || isAdminAccount || user.isBanned) {
     return res.json({ ok: true, message: genericMessage });
   }
 
@@ -166,7 +183,12 @@ export const forgotPassword = asyncHandler(async (req, res, next) => {
   user.resetTokenExpires = new Date(Date.now() + 30 * 60 * 1000);
   await user.save();
 
-  const resetUrl = `${env.APP_URL}/reset-password?token=${rawToken}`;
+  const resetPath = `/reset-password?token=${rawToken}`;
+  if (isDirectDevReset) {
+    return res.json({ ok: true, devResetPath: resetPath });
+  }
+
+  const resetUrl = `${env.APP_URL}${resetPath}`;
   sendPasswordResetEmail(user.email, resetUrl).catch((err) => {
     console.error('Failed to send password reset email:', err?.message || err);
   });

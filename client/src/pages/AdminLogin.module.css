@@ -89,7 +89,7 @@
 .hero {
   position: relative;
   width: 100%;
-  background: linear-gradient(155deg, var(--navy-900) 0%, var(--navy-800) 100%);
+  background: var(--gradient-navy);
   color: var(--navy-ink);
   overflow: hidden;
   min-height: calc(180px + var(--header-height));
@@ -138,7 +138,7 @@
 
 .mapPanel {
   position: relative;
-  background: linear-gradient(160deg, var(--navy-900) 0%, var(--navy-800) 100%);
+  background: var(--gradient-navy);
   color: var(--navy-ink);
   padding: var(--space-7) var(--space-6);
   overflow: hidden;

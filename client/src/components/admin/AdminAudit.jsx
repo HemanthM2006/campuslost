@@ -51,12 +51,19 @@ export function AdminAudit({
       ) : auditLogs.error ? (
         <ErrorState message="Could not load activity log." onRetry={auditLogs.reload} />
       ) : (auditLogs.data?.logs || []).length === 0 ? (
-        <EmptyState
-          embedded
-          message="No admin activity matches this filter."
-          onAction={onResetFilters}
-          actionLabel="Reset filter"
-        />
+        actionFilter || (search || '').trim() ? (
+          <EmptyState
+            embedded
+            message="No admin activity matches this filter."
+            onAction={onResetFilters}
+            actionLabel="Reset filter"
+          />
+        ) : (
+          <EmptyState
+            embedded
+            message="No admin actions logged yet. Claim decisions, desk handovers, walk-in items, and account changes will appear here."
+          />
+        )
       ) : (
         <>
           <div className={styles.tableWrap}>

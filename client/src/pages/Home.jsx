@@ -7,6 +7,7 @@ import { getDemoMatch, getMyMatches } from '../api/matches.js';
 import { getPublicStats } from '../api/meta.js';
 import { ItemList } from '../components/items/ItemList.jsx';
 import { MatchBreakdown } from '../components/items/MatchBreakdown.jsx';
+import { HeroBlueprintScene } from '../components/layout/HeroBlueprintScene.jsx';
 import { PageHero } from '../components/layout/PageHero.jsx';
 import { ItemRowSkeleton } from '../components/skeletons/ItemRowSkeleton.jsx';
 import { Button } from '../components/ui/Button.jsx';
@@ -104,6 +105,7 @@ export function Home() {
         title="Lost something on campus?"
         subtitle="Search what has been handed in across Atria campus, or report it so the finder or owner can reach you."
         size="lg"
+        aside={<HeroBlueprintScene />}
       >
         <div className={styles.heroActions}>
           <Button to="/report/lost" variant="primary">

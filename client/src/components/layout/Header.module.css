@@ -16,10 +16,18 @@
 }
 
 .solid {
-  background-color: var(--card-surface);
-  border-bottom-color: var(--card-border);
-  box-shadow: 0 1px 2px rgba(15, 27, 45, 0.04);
+  background-color: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  backdrop-filter: saturate(180%) blur(16px);
+  border-bottom-color: rgba(15, 27, 45, 0.08);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 8px 24px -16px rgba(15, 27, 45, 0.25);
   color: var(--ink);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .solid {
+    background-color: var(--card-surface);
+  }
 }
 
 .inner {
@@ -95,7 +103,14 @@
   border-radius: 1px;
   background-color: currentColor;
   opacity: 0;
-  transition: opacity var(--transition-fast);
+  transform: scaleX(0.35);
+  transform-origin: center;
+  transition: opacity 180ms var(--ease-out), transform 220ms var(--ease-out);
+}
+
+.navLink:hover::after {
+  opacity: 0.45;
+  transform: scaleX(0.85);
 }
 
 .solid .navLink {
@@ -122,8 +137,10 @@
   color: var(--navy-ink);
 }
 
-.active::after {
-  opacity: 0.9;
+.active::after,
+.active:hover::after {
+  opacity: 0.92;
+  transform: scaleX(1);
 }
 
 .rightCluster {
@@ -153,7 +170,19 @@
   color: inherit;
   cursor: pointer;
   transition: background-color var(--transition-fast), border-color var(--transition-fast),
-    color var(--transition-fast);
+    color var(--transition-fast), transform 180ms var(--ease-out);
+}
+
+.iconControl svg {
+  transition: transform 200ms var(--ease-out);
+}
+
+.iconControl:hover svg {
+  transform: scale(1.08);
+}
+
+.iconControl:active {
+  transform: scale(0.94);
 }
 
 .solid .iconControl:hover,
@@ -195,6 +224,9 @@
 }
 
 .reportButton {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -203,22 +235,62 @@
   padding: 0 var(--space-3);
   border-radius: var(--radius-md);
   background-color: var(--accent);
+  background-image: var(--gradient-accent);
   border: 1px solid var(--accent);
   color: var(--accent-ink);
   font-size: var(--text-sm);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -2px 0 rgba(15, 27, 45, 0.16),
+    0 6px 16px -6px rgba(185, 62, 11, 0.55);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+    transform 200ms var(--ease-out), box-shadow 220ms var(--ease-out);
+}
+
+.reportButton::after {
+  content: '';
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: -65%;
+  width: 48%;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.24) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translateX(-120%) skewX(-18deg);
+  opacity: 0;
 }
 
 .reportButton:hover {
   background-color: var(--accent-hover);
+  background-image: var(--gradient-accent-hover);
   border-color: var(--accent-hover);
+  transform: translateY(-1.5px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -2px 0 rgba(15, 27, 45, 0.18),
+    0 6px 14px rgba(185, 62, 11, 0.3);
+}
+
+.reportButton:hover::after {
+  transform: translateX(460%) skewX(-18deg);
+  opacity: 1;
+  transition: transform 540ms var(--ease-out), opacity 140ms ease;
+}
+
+.reportButton:active {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: inset 0 2px 4px rgba(15, 27, 45, 0.24);
 }
 
 .chevron {
-  transition: transform var(--transition-fast);
+  transition: transform 200ms var(--ease-out);
 }
 
 .chevronOpen {
@@ -239,7 +311,15 @@
   letter-spacing: 0.02em;
   cursor: pointer;
   transition: background-color var(--transition-fast), border-color var(--transition-fast),
-    color var(--transition-fast);
+    color var(--transition-fast), transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+
+.avatarButton:hover {
+  transform: translateY(-1px);
+}
+
+.avatarButton:active {
+  transform: scale(0.95);
 }
 
 .solid .avatarButton {
@@ -291,7 +371,20 @@
   color: var(--ink);
   border: 1px solid var(--card-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card-hover);
+  box-shadow: var(--shadow-elevated);
+  transform-origin: top right;
+  animation: popover-in 160ms var(--ease-out);
+}
+
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .actionMenu {

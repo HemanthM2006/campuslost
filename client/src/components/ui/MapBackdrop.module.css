@@ -4,6 +4,7 @@
   overflow: hidden;
   pointer-events: none;
   user-select: none;
+  perspective: 960px;
 }
 
 .hero,
@@ -20,6 +21,14 @@
   display: block;
   width: 100%;
   height: 100%;
+  transform-origin: center 60%;
+}
+
+.hero .svg,
+.panel .svg {
+  transform: rotateX(11deg) scale(1.05);
+  animation: map-tilt-breathe 36s ease-in-out infinite alternate;
+  will-change: transform;
 }
 
 .layerA {
@@ -37,7 +46,8 @@
   opacity: 0.92;
 }
 
-.pinPulse {
+.pinPulse,
+.pinPulseOuter {
   fill: none;
   stroke: var(--accent);
   stroke-width: 1.5;
@@ -45,6 +55,20 @@
   transform-origin: center;
   animation: pin-pulse 3.8s ease-out infinite;
   will-change: transform, opacity;
+}
+
+.pinPulseOuter {
+  stroke-width: 1;
+  animation-duration: 3.8s;
+}
+
+@keyframes map-tilt-breathe {
+  0% {
+    transform: rotateX(10deg) rotateY(-1.5deg) scale(1.05);
+  }
+  100% {
+    transform: rotateX(14deg) rotateY(1.5deg) scale(1.06);
+  }
 }
 
 @keyframes map-drift-a {
@@ -81,14 +105,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hero .svg,
+  .panel .svg,
   .layerA,
   .layerB,
-  .pinPulse {
+  .pinPulse,
+  .pinPulseOuter {
     animation: none !important;
     transform: none !important;
   }
 
-  .pinPulse {
+  .pinPulse,
+  .pinPulseOuter {
     opacity: 0.35;
   }
 }

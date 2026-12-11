@@ -371,6 +371,7 @@ export const getAdminItem = asyncHandler(async (req, res, next) => {
 
   const [matchesRaw, claimsRaw] = await Promise.all([
     Match.find({ $or: [{ lostItem: doc._id }, { foundItem: doc._id }] })
+      .select('+privateScore')
       .populate('lostItem', 'refCode title type status zone floor date')
       .populate('foundItem', 'refCode title type status zone floor date')
       .sort({ score: -1 }),

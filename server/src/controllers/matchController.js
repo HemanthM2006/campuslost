@@ -24,7 +24,10 @@ export const getItemMatches = asyncHandler(async (req, res, next) => {
   }
 
   const field = item.type === 'lost' ? 'lostItem' : 'foundItem';
-  const docs = await Match.find({ [field]: item._id, status: { $ne: 'dismissed' } })
+  // Only admins see the score that includes the finder's private notes.
+  const query = Match.find({ [field]: item._id, status: { $ne: 'dismissed' } });
+  if (isAdmin) query.select('+privateScore');
+  const docs = await query
     .populate({ path: 'lostItem', populate: { path: 'reporter', select: 'name role' } })
     .populate({ path: 'foundItem', populate: { path: 'reporter', select: 'name role' } })
     .sort({ score: -1 });

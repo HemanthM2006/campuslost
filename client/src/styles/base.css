@@ -17,10 +17,13 @@ body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--bg);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='420' viewBox='0 0 1200 420'%3E%3Cg fill='none' stroke='%230F1B2D' stroke-width='1' stroke-opacity='0.045'%3E%3Cpath d='M0 44 C300 4, 900 84, 1200 44'/%3E%3Cpath d='M0 108 C280 148, 920 68, 1200 108'/%3E%3Cpath d='M0 176 C320 132, 880 220, 1200 176'/%3E%3Cpath d='M0 248 C300 294, 900 202, 1200 248'/%3E%3Cpath d='M0 322 C310 278, 890 366, 1200 322'/%3E%3Cpath d='M0 390 C290 426, 910 354, 1200 390'/%3E%3C/g%3E%3C/svg%3E");
-  background-attachment: fixed;
-  background-repeat: repeat;
-  background-size: 1200px 420px;
+  background-image:
+    radial-gradient(60% 50% at 100% 0%, rgba(78, 122, 196, 0.1) 0%, rgba(78, 122, 196, 0) 70%),
+    radial-gradient(50% 45% at 0% 100%, rgba(185, 62, 11, 0.07) 0%, rgba(185, 62, 11, 0) 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='420' viewBox='0 0 1200 420'%3E%3Cg fill='none' stroke='%230F1B2D' stroke-width='1' stroke-opacity='0.045'%3E%3Cpath d='M0 44 C300 4, 900 84, 1200 44'/%3E%3Cpath d='M0 108 C280 148, 920 68, 1200 108'/%3E%3Cpath d='M0 176 C320 132, 880 220, 1200 176'/%3E%3Cpath d='M0 248 C300 294, 900 202, 1200 248'/%3E%3Cpath d='M0 322 C310 278, 890 366, 1200 322'/%3E%3Cpath d='M0 390 C290 426, 910 354, 1200 390'/%3E%3C/g%3E%3C/svg%3E");
+  background-attachment: fixed, fixed, fixed;
+  background-repeat: no-repeat, no-repeat, repeat;
+  background-size: 100% 100%, 100% 100%, 1200px 420px;
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--text-body);
@@ -28,8 +31,46 @@ body {
 }
 
 ::selection {
-  background-color: var(--navy-900);
-  color: var(--navy-ink);
+  background-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+html {
+  scrollbar-color: rgba(15, 27, 45, 0.28) transparent;
+  scroll-behavior: smooth;
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(15, 27, 45, 0.22);
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(15, 27, 45, 0.4);
+}
+
+main {
+  animation: page-enter 360ms var(--ease-out);
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 img {
@@ -122,7 +163,14 @@ h4 {
 
 h1 {
   font-size: var(--text-2xl);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+h2,
+h3 {
+  text-wrap: balance;
 }
 
 h2 {

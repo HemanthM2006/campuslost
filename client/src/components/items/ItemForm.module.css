@@ -5,8 +5,8 @@
   padding: var(--space-6);
   background-color: var(--card-surface);
   border: 1px solid var(--card-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-elevated);
 }
 
 .progressWrap {
@@ -38,16 +38,17 @@
 .stepBtn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 6px;
-  border: none;
-  border-radius: var(--radius-sm);
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--ink-2);
   font-size: var(--text-xs);
   font-weight: 600;
   cursor: pointer;
-  transition: color var(--transition-fast), background-color var(--transition-fast);
+  transition: color var(--transition-fast), background-color var(--transition-fast),
+    border-color var(--transition-fast), box-shadow 200ms var(--ease-out);
 }
 
 .stepBtn:hover {
@@ -55,7 +56,15 @@
   background-color: var(--surface-hover);
 }
 
-.stepBtnActive {
+.stepBtnActive,
+.stepBtnActive:hover {
+  color: var(--ink);
+  background-color: var(--card-surface);
+  border-color: rgba(185, 62, 11, 0.35);
+  box-shadow: 0 4px 12px -4px rgba(185, 62, 11, 0.3);
+}
+
+.stepBtnDone {
   color: var(--ink);
 }
 
@@ -71,8 +80,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background-color: var(--surface);
   border: 1px solid var(--rule);
@@ -80,39 +89,26 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--ink-2);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
-.stepBtnActive .stepTitleLong {
-  display: inline;
-}
-
-.stepTitleShort {
-  display: none;
-}
-
-.stepNum {
+.stepBtnActive .stepNum {
+  background-image: var(--gradient-accent);
   background-color: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
 }
 
-.stepBtnDone .stepTitleLong {
-  display: inline;
-}
-
-.stepTitleShort {
-  display: none;
-}
-
-.stepNum {
-  background-color: var(--navy-900);
-  border-color: var(--navy-900);
-  color: var(--navy-ink);
+.stepBtnDone .stepNum {
+  background-color: var(--found);
+  border-color: var(--found);
+  color: var(--accent-ink);
 }
 
 .progressTrack {
   width: 100%;
-  height: 4px;
+  height: 6px;
   border-radius: 999px;
   background-color: var(--surface);
   overflow: hidden;
@@ -121,8 +117,10 @@
 .progressFill {
   height: 100%;
   background-color: var(--accent);
+  background-image: var(--gradient-accent);
   border-radius: 999px;
-  transition: width 200ms ease;
+  box-shadow: 0 0 12px rgba(185, 62, 11, 0.45);
+  transition: width 360ms var(--ease-out);
 }
 
 .bannerError {
@@ -218,19 +216,26 @@
   color: var(--ink);
   text-align: center;
   cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 27, 45, 0.04);
   transition: border-color var(--transition-fast), background-color var(--transition-fast),
-    box-shadow var(--transition-fast);
+    box-shadow 200ms var(--ease-out), transform 180ms var(--ease-out);
 }
 
 .categoryTile:hover {
   border-color: var(--ink-2);
   background-color: var(--surface);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(15, 27, 45, 0.08);
+}
+
+.categoryTile:active {
+  transform: scale(0.97);
 }
 
 .categoryTileSelected {
   border-color: var(--accent);
-  background-color: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  background-color: #FDF6F2;
+  box-shadow: inset 0 0 0 1px var(--accent), 0 4px 12px rgba(185, 62, 11, 0.12);
 }
 
 .categoryTileSelected:hover {
@@ -337,13 +342,20 @@
   font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 27, 45, 0.04);
   transition: background-color var(--transition-fast), border-color var(--transition-fast),
-    color var(--transition-fast);
+    color var(--transition-fast), transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
 }
 
 .quickDateBtn:hover {
   background-color: var(--surface-hover);
   border-color: var(--ink-2);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(15, 27, 45, 0.06);
+}
+
+.quickDateBtn:active {
+  transform: scale(0.975);
 }
 
 .quickDateActive {
@@ -430,19 +442,26 @@
   color: var(--ink);
   text-align: left;
   cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 27, 45, 0.04);
   transition: border-color var(--transition-fast), background-color var(--transition-fast),
-    box-shadow var(--transition-fast);
+    box-shadow 200ms var(--ease-out), transform 180ms var(--ease-out);
 }
 
 .custodyCard:hover:not(:disabled) {
   border-color: var(--ink-2);
   background-color: var(--surface);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(15, 27, 45, 0.08);
+}
+
+.custodyCard:active:not(:disabled) {
+  transform: scale(0.985);
 }
 
 .custodyCardSelected {
   border-color: var(--accent);
-  background-color: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  background-color: #FDF6F2;
+  box-shadow: inset 0 0 0 1px var(--accent), 0 4px 12px rgba(185, 62, 11, 0.12);
 }
 
 .custodyCardSelected:hover:not(:disabled) {

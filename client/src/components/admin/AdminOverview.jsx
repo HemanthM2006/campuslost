@@ -1,3 +1,4 @@
+import { ClipboardCheck, FileSearch, Flag, PackageCheck, ShieldCheck } from 'lucide-react';
 import styles from '../../pages/Admin.module.css';
 import { formatDateTime, formatRelativeDays } from '../../utils/format.js';
 import { TableSkeleton } from '../skeletons/TableSkeleton.jsx';
@@ -26,8 +27,11 @@ export function AdminOverview({
             <button
               type="button"
               onClick={() => onOpenReports('lost', 'active')}
-              className={styles.metricCard}
+              className={`${styles.metricCard} ${styles.metricLost}`}
             >
+              <span className={styles.metricIcon} aria-hidden="true">
+                <FileSearch size={18} />
+              </span>
               <span className={styles.metricNum}>
                 {overview.loading ? '...' : overview.data?.openLostItems ?? 0}
               </span>
@@ -36,26 +40,38 @@ export function AdminOverview({
             <button
               type="button"
               onClick={() => onOpenReports('found', 'active')}
-              className={styles.metricCard}
+              className={`${styles.metricCard} ${styles.metricFound}`}
             >
+              <span className={styles.metricIcon} aria-hidden="true">
+                <PackageCheck size={18} />
+              </span>
               <span className={styles.metricNum}>
                 {overview.loading ? '...' : overview.data?.openFoundItems ?? 0}
               </span>
               <span className={styles.metricLabel}>Open found reports</span>
             </button>
-            <button type="button" onClick={onOpenClaims} className={styles.metricCard}>
+            <button type="button" onClick={onOpenClaims} className={`${styles.metricCard} ${styles.metricClaims}`}>
+              <span className={styles.metricIcon} aria-hidden="true">
+                <ClipboardCheck size={18} />
+              </span>
               <span className={styles.metricNum}>
                 {overview.loading ? '...' : overview.data?.pendingClaims ?? 0}
               </span>
               <span className={styles.metricLabel}>Pending claims</span>
             </button>
-            <button type="button" onClick={onOpenCustody} className={styles.metricCard}>
+            <button type="button" onClick={onOpenCustody} className={`${styles.metricCard} ${styles.metricDesk}`}>
+              <span className={styles.metricIcon} aria-hidden="true">
+                <ShieldCheck size={18} />
+              </span>
               <span className={styles.metricNum}>
                 {overview.loading ? '...' : overview.data?.deskHeldItems ?? 0}
               </span>
               <span className={styles.metricLabel}>Held at Security desk</span>
             </button>
-            <button type="button" onClick={onOpenFlags} className={styles.metricCard}>
+            <button type="button" onClick={onOpenFlags} className={`${styles.metricCard} ${styles.metricFlags}`}>
+              <span className={styles.metricIcon} aria-hidden="true">
+                <Flag size={18} />
+              </span>
               <span className={styles.metricNum}>
                 {overview.loading ? '...' : overview.data?.flaggedReports ?? 0}
               </span>

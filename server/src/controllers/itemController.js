@@ -4,8 +4,7 @@ import { Match } from '../models/Match.js';
 import { CATEGORIES, ZONES, campus, getCategory } from '../config/campus.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { processUploadedImages, unlinkUploadedImages } from '../middleware/upload.js';
-import { findMatchesFor } from '../services/matchService.js';
-import { scoreMatch } from '../services/matcher.js';
+import { findMatchesFor, scorePairByIds } from '../services/matchService.js';
 import { createNotification, notifyMany } from '../services/notify.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { recordAudit } from '../utils/audit.js';
@@ -314,12 +313,23 @@ export const createItem = asyncHandler(async (req, res) => {
       );
 
       if (isValidForLost) {
-        const scored = scoreMatch(lostItem, created, campus);
-        const score = scored ? scored.score : 0;
-        const breakdown = scored
-          ? scored.breakdown
-          : { category: 0, text: 0, location: 0, date: 0, attributes: 0 };
-        const sharedWords = scored ? scored.sharedWords : [];
+        const scored = await scorePairByIds(lostItem._id, created._id);
+        const fields = scored
+          ? {
+              score: scored.score,
+              privateScore: scored.privateScore,
+              tier: scored.tier,
+              engine: scored.engine,
+              modelVersion: scored.modelVersion,
+              breakdown: scored.breakdown,
+              sharedWords: scored.sharedWords,
+              reasons: scored.reasons,
+            }
+          : {
+              score: 0,
+              breakdown: { category: 0, text: 0, location: 0, date: 0, attributes: 0 },
+              sharedWords: [],
+            };
 
         const existingMatch = await Match.findOne({
           lostItem: lostItem._id,
@@ -330,22 +340,26 @@ export const createItem = asyncHandler(async (req, res) => {
           await Match.create({
             lostItem: lostItem._id,
             foundItem: created._id,
-            score,
-            breakdown,
-            sharedWords,
+            ...fields,
+            notifiedTier: fields.tier || 'possible',
             status: 'suggested',
             source: 'finder-reported',
           });
+          const where =
+            created.heldAt === 'at-desk'
+              ? ` It is being kept at the ${campus.DESK.name} (${campus.DESK.hours}); bring your college ID.`
+              : '';
           await createNotification({
             user: lostItem.reporter,
             kind: 'match',
-            text: `Someone reported finding your "${lostItem.title}". Check the found report and start a claim.`,
+            text: `Good news: someone reported finding your "${lostItem.title}".${where} Check the found report and start a claim.`,
             link: `/items/${created._id}`,
+            subject: 'Good news: someone found your lost item',
           });
         } else {
           await Match.updateOne(
             { _id: existingMatch._id },
-            { $set: { score, breakdown, sharedWords, source: 'finder-reported' } }
+            { $set: { ...fields, source: 'finder-reported' } }
           );
         }
 

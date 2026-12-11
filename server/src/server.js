@@ -5,6 +5,7 @@ import app from './app.js';
 import { env } from './config/env.js';
 import { ensureAdminUser } from './services/adminBootstrap.js';
 import { startExpiryJob } from './services/expiry.js';
+import { warmUpEngine } from './ml/engine.js';
 
 function getMongoHost(uri) {
   try {
@@ -74,6 +75,7 @@ async function start() {
       );
     }
     try {
+      await fs.mkdir(env.UPLOADS_DIR, { recursive: true });
       await fs.access(env.UPLOADS_DIR, constants.F_OK | constants.W_OK);
     } catch (err) {
       console.error(
@@ -92,6 +94,14 @@ async function start() {
   });
 
   expiryTimer = startExpiryJob();
+
+  // Load the match model in the background so the first report is not slow.
+  const mlStart = Date.now();
+  warmUpEngine()
+    .then((engine) => {
+      if (engine) console.log(`[ml] ready in ${Date.now() - mlStart} ms`);
+    })
+    .catch((err) => console.error('[ml] warm-up failed:', err.message));
 }
 
 start().catch((err) => {

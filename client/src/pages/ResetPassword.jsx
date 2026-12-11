@@ -108,7 +108,7 @@ export function ResetPassword() {
           </Button>
 
           <p className={styles.switchLine}>
-            Need a new link? <Link to="/forgot-password">Request reset again</Link>
+            <Link to="/forgot-password">Back to Reset password</Link>
           </p>
         </form>
       )}

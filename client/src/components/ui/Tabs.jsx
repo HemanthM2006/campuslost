@@ -44,7 +44,11 @@ export function Tabs({ tabs, activeTab, onChange }) {
           >
             <span>{tab.label}</span>
             {tab.count !== undefined && tab.count !== null && (
-              <span className={styles.count}> ({tab.count})</span>
+              <span className={styles.count}>
+                <span className="sr-only"> (</span>
+                {tab.count}
+                <span className="sr-only">)</span>
+              </span>
             )}
           </button>
         );

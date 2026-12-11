@@ -6,7 +6,7 @@
 .hero {
   position: relative;
   width: 100%;
-  background: linear-gradient(155deg, var(--navy-900) 0%, var(--navy-800) 100%);
+  background: var(--gradient-navy);
   color: var(--navy-ink);
   overflow: hidden;
   padding-top: var(--header-height);
@@ -30,6 +30,33 @@
   max-width: var(--max-width);
   margin: 0 auto;
   padding: 0 var(--space-5);
+}
+
+.innerWithAside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.contentCol {
+  min-width: 0;
+}
+
+.asideCol {
+  width: 380px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 960px) {
+  .innerWithAside {
+    display: block;
+  }
+
+  .asideCol {
+    display: none;
+  }
 }
 
 .eyebrow {

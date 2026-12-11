@@ -1,0 +1,9 @@
+torch
+sentence-transformers>=3
+transformers<5
+datasets
+accelerate
+xgboost
+scikit-learn
+onnx
+onnxruntime
