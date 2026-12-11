@@ -1,0 +1,31 @@
+# Render Blueprint: Render reads this when you choose New > Blueprint and pick this repo.
+# The site and API run as one free web service. See DEPLOY.md.
+services:
+  - type: web
+    name: campuslost
+    runtime: node
+    plan: free
+    region: singapore # closest Render region to the Atlas cluster in Mumbai
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: MATCH_ENGINE
+        value: ml
+      # Render creates a long random value; nobody needs to see or type it.
+      - key: JWT_SECRET
+        generateValue: true
+      # APP_URL is not needed: the app uses Render's RENDER_EXTERNAL_URL.
+      # The values below are secrets: Render asks for them when the Blueprint is created.
+      - key: MONGO_URI
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

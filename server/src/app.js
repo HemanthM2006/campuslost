@@ -31,7 +31,12 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         ...defaultCsp,
-        'img-src': ["'self'", 'data:', 'blob:'],
+        'img-src': [
+          "'self'",
+          'data:',
+          'blob:',
+          ...(env.CLOUDINARY ? [`https://res.cloudinary.com/${env.CLOUDINARY.cloudName}/`] : []),
+        ],
         'upgrade-insecure-requests': env.IS_PROD && env.APP_URL.startsWith('https://') ? [] : null,
       },
     },

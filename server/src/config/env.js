@@ -13,10 +13,16 @@ const PORT = Number(process.env.PORT || 5000);
 const MONGO_URI = process.env.MONGO_URI || (IS_PROD ? '' : 'mongodb://127.0.0.1:27017/campuslost');
 const ALLOW_LOCAL_DB = process.env.ALLOW_LOCAL_DB === 'true';
 const JWT_SECRET = process.env.JWT_SECRET || (IS_PROD ? '' : 'dev-jwt-secret-campuslost');
-const APP_URL = (process.env.APP_URL || (IS_PROD ? '' : 'http://localhost:5173'))
+// On Render, RENDER_EXTERNAL_URL (e.g. https://campuslost.onrender.com) is provided
+// automatically, so APP_URL only needs setting for a custom domain or another host.
+const APP_URL = (
+  process.env.APP_URL ||
+  process.env.RENDER_EXTERNAL_URL ||
+  (IS_PROD ? '' : 'http://localhost:5173')
+)
   .trim()
   .replace(/\/+$/, '');
-const CLIENT_URL = (process.env.CLIENT_URL || (IS_PROD ? '' : 'http://localhost:5173'))
+const CLIENT_URL = (process.env.CLIENT_URL || (IS_PROD ? APP_URL : 'http://localhost:5173'))
   .trim()
   .replace(/\/+$/, '');
 const TRUST_PROXY = Number(process.env.TRUST_PROXY ?? 1);
@@ -41,6 +47,19 @@ const SMTP_CONFIGURED = Boolean(
 const UPLOADS_DIR = process.env.UPLOADS_DIR
   ? path.resolve(serverRoot, process.env.UPLOADS_DIR)
   : path.join(serverRoot, 'uploads');
+
+// Optional: store photos on Cloudinary instead of the local disk (for hosts whose
+// disk is wiped on restart). Format: cloudinary://API_KEY:API_SECRET@CLOUD_NAME
+function parseCloudinaryUrl(raw) {
+  const value = (raw || '').trim();
+  if (!value) return null;
+  const m = /^cloudinary:\/\/([^:@\s]+):([^@\s]+)@([A-Za-z0-9_-]+)$/.exec(value);
+  if (!m) {
+    throw new Error('CLOUDINARY_URL must look like cloudinary://API_KEY:API_SECRET@CLOUD_NAME');
+  }
+  return { apiKey: m[1], apiSecret: m[2], cloudName: m[3] };
+}
+const CLOUDINARY = parseCloudinaryUrl(process.env.CLOUDINARY_URL);
 
 function isLocalMongoUri(uri) {
   try {
@@ -117,6 +136,7 @@ export const env = {
   MAIL_FROM,
   SMTP_CONFIGURED,
   UPLOADS_DIR,
+  CLOUDINARY,
   IS_PROD,
   SERVER_ROOT: serverRoot,
 };
