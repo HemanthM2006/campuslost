@@ -74,6 +74,10 @@ const claimSchema = new mongoose.Schema(
       maxlength: 500,
       default: '',
     },
+    decidedAt: {
+      type: Date,
+      default: null,
+    },
     handoverCode: {
       type: String,
       select: false,

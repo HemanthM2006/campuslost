@@ -359,6 +359,7 @@ export const decideClaim = asyncHandler(async (req, res, next) => {
       status: 'approved',
       reviewedBy: req.user._id,
       reviewNote: note.trim(),
+      decidedAt: new Date(),
       handoverAttempts: 0,
       handoverLockedUntil: null,
     };
@@ -408,6 +409,7 @@ export const decideClaim = asyncHandler(async (req, res, next) => {
         status: 'rejected',
         reviewedBy: req.user._id,
         reviewNote: note.trim(),
+        decidedAt: new Date(),
       },
     },
     { returnDocument: 'after' }

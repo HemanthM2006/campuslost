@@ -15,15 +15,17 @@ export function ClaimStatusTimeline({ claim }) {
   if (claim.status === 'approved' || claim.status === 'completed') {
     entries.push({
       label: 'Claim approved',
-      date: claim.updatedAt,
-      detail: claim.reviewedBy?.name ? `by ${claim.reviewedBy.name}` : '',
+      date: claim.decidedAt || claim.updatedAt,
+      detail: [claim.reviewedBy?.name ? `by ${claim.reviewedBy.name}` : '', claim.reviewNote || '']
+        .filter(Boolean)
+        .join(' · '),
     });
   }
 
   if (claim.status === 'rejected') {
     entries.push({
       label: 'Claim rejected',
-      date: claim.updatedAt,
+      date: claim.decidedAt || claim.updatedAt,
       detail: claim.reviewNote || '',
     });
   }
